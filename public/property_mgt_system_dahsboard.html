@@ -6,6 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Property Management | SOA &amp; Utilities Billing - R-II Builders, Inc.</title>
 
+  <!-- Global Tab Icon (Favicon) -->
+  <link rel="icon" type="image/png" href="RII_Logo.png">
+  <link rel="shortcut icon" type="image/png" href="RII_Logo.png">
+  <link rel="apple-touch-icon" href="RII_Logo.png">
+
   <!-- Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -868,6 +873,26 @@
       overflow: hidden;
     }
 
+    #modalAddReading .modal-box {
+      max-width: 1400px;
+      width: 96%;
+      max-height: 94vh;
+    }
+
+    #modalAddReading .modal-body {
+      padding: 24px 28px;
+    }
+
+    #modalAddReading .table-wrapper {
+      max-height: 420px;
+    }
+
+    #modalSoaSlip .modal-box {
+      max-width: 960px;
+      width: 95%;
+      max-height: 94vh;
+    }
+
     .modal-header {
       padding: 14px 20px;
       background: var(--primary);
@@ -1307,7 +1332,7 @@
       </div>
     </div>
 
-    <div class="header-center-title">PROPERTY MANAGEMENT DASHBOARD</div>
+    <div class="header-center-title">Property & Facility Management Dashboard</div>
 
     <div class="header-right">
       <button type="button" class="theme-toggle-btn" title="Toggle Dark/Light Mode" onclick="toggleTheme()"
@@ -2017,7 +2042,7 @@
 
   <!-- MODAL: ADD / EDIT METER READING (MULTI-ITEM SOA) -->
   <div class="modal-overlay" id="modalAddReading">
-    <div class="modal-box" style="max-width:1180px; width:94%;">
+    <div class="modal-box" style="max-width:1400px; width:96%; max-height:94vh;">
       <div class="modal-header">
         <h3 id="modalReadingTitle"><i class="fa-solid fa-gauge-high" style="color:var(--accent);"></i> Record Meter Readings</h3>
         <button type="button" class="modal-close-btn" onclick="closeModal('modalAddReading')"
@@ -2025,7 +2050,7 @@
       </div>
       <form id="formAddReading" onsubmit="handleAddReadingSubmit(event)">
         <input type="hidden" id="mReadEditId" value="">
-        <div class="modal-body" style="padding:22px 24px;">
+        <div class="modal-body" style="padding:24px 28px;">
           <div class="form-grid-3" style="margin-bottom:14px; gap:16px;">
             <div class="form-group">
               <label for="mReadCompany">Company *</label>
@@ -2089,18 +2114,18 @@
               </div>
             </div>
 
-            <div class="table-wrapper" style="max-height:360px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-              <table class="data-table" style="font-size:0.83rem;">
+            <div class="table-wrapper" style="max-height:420px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+              <table class="data-table" style="font-size:0.84rem; width:100%;">
                 <thead>
                   <tr>
-                    <th style="width:145px;">Category</th>
-                    <th>Meter Unit *</th>
-                    <th style="width:115px; text-align:right;">Previous</th>
-                    <th style="width:115px; text-align:right;">Current *</th>
-                    <th style="width:100px; text-align:right;">Cons.</th>
-                    <th style="width:115px; text-align:right;">Rate (₱) *</th>
-                    <th style="width:130px; text-align:right;">Amount Due</th>
-                    <th style="width:45px; text-align:center;"></th>
+                    <th style="width:160px;">Category</th>
+                    <th style="min-width:180px;">Meter Unit *</th>
+                    <th style="width:130px; text-align:right;">Previous</th>
+                    <th style="width:130px; text-align:right;">Current *</th>
+                    <th style="width:110px; text-align:right;">Cons.</th>
+                    <th style="width:130px; text-align:right;">Rate (₱) *</th>
+                    <th style="width:145px; text-align:right;">Amount Due</th>
+                    <th style="width:50px; text-align:center;"></th>
                   </tr>
                 </thead>
                 <tbody id="mItemsTableBody"></tbody>
@@ -2109,7 +2134,7 @@
           </div>
 
           <!-- SUMMARY PREVIEW -->
-          <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px; font-size:0.82rem;">
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:14px; font-size:0.82rem;">
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Power Total (Less EWT):</span> <strong id="mReadPowerSummary" style="color:var(--primary); font-size:0.92rem;">₱ 0.00</strong></div>
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Water Total (Less EWT):</span> <strong id="mReadWaterSummary" style="color:var(--info); font-size:0.92rem;">₱ 0.00</strong></div>
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Admin Fee (10%):</span> <strong id="mReadAdminSummary" style="font-size:0.92rem;">₱ 0.00</strong></div>
@@ -2117,9 +2142,9 @@
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Total Net Billed:</span> <strong id="mReadNetPreview" style="color:var(--success); font-size:1.02rem;">₱ 0.00</strong></div>
           </div>
         </div>
-        <div class="modal-footer" style="padding:14px 24px;">
+        <div class="modal-footer" style="padding:14px 28px;">
           <button type="button" class="btn btn-outline" onclick="closeModal('modalAddReading')">Cancel</button>
-          <button type="submit" id="btnSaveReadingSubmit" class="btn btn-primary" style="padding:8px 18px;"><i class="fa-solid fa-save"></i> Save Readings</button>
+          <button type="submit" id="btnSaveReadingSubmit" class="btn btn-primary" style="padding:8px 22px;"><i class="fa-solid fa-save"></i> Save Readings</button>
         </div>
       </form>
     </div>
@@ -2127,7 +2152,7 @@
 
   <!-- MODAL: PRINTABLE SOA SLIP -->
   <div class="modal-overlay" id="modalSoaSlip">
-    <div class="modal-box" style="max-width:860px;">
+    <div class="modal-box" style="max-width:960px; width:95%; max-height:94vh;">
       <div class="modal-header no-print">
         <h3><i class="fa-solid fa-file-invoice" style="color:var(--accent);"></i> Statement of Account Slip</h3>
         <button type="button" class="modal-close-btn" onclick="closeModal('modalSoaSlip')"
