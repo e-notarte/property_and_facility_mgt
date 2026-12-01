@@ -970,14 +970,21 @@
     }
 
     .soa-letterhead {
-      display: grid;
-      grid-template-columns: 90px 1fr;
-      gap: 0 12px;
-      align-items: start;
+      position: relative;
+      margin-bottom: 2px;
+    }
+
+    .soa-header-art {
+      display: block;
+      width: 100%;
+      height: auto;
     }
 
     .soa-logo {
-      width: 82px;
+      position: absolute;
+      top: 8px;
+      left: 2px;
+      width: 72px;
       height: auto;
       object-fit: contain;
     }
@@ -987,34 +994,6 @@
       font-size: 0.9rem;
       font-weight: 700;
       text-align: center;
-    }
-
-    .soa-brand-banner {
-      position: relative;
-      height: 28px;
-      overflow: hidden;
-    }
-
-    .soa-brand-banner::before,
-    .soa-brand-banner::after {
-      position: absolute;
-      top: 0;
-      height: 100%;
-      content: '';
-    }
-
-    .soa-brand-banner::before {
-      left: 0;
-      width: 72%;
-      background: #1E355F;
-      clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
-    }
-
-    .soa-brand-banner::after {
-      right: 0;
-      width: 28%;
-      background: #FCAE16;
-      clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%);
     }
 
     .soa-meta-grid {
@@ -1191,9 +1170,40 @@
       border-bottom: 1px solid #64748b;
     }
 
-    .soa-footer-note {
+    .soa-footer-contact {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
       margin-top: 10px;
+      line-height: 1.4;
       font-size: 0.62rem;
+    }
+
+    .soa-footer-contact-text {
+      min-width: 0;
+    }
+
+    .soa-footer-qr {
+      flex: 0 0 92px;
+      text-align: center;
+      font-size: 0.48rem;
+      line-height: 1.2;
+    }
+
+    .soa-footer-qr img {
+      display: block;
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 2px;
+      image-rendering: pixelated;
+    }
+
+    .soa-footer-art {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 7px;
     }
 
     @media (max-width: 640px) {
@@ -3524,8 +3534,8 @@
       document.getElementById('soaSlipContainer').innerHTML = `
         <div class="soa-sheet">
           <div class="soa-letterhead">
+            <img class="soa-header-art" src="./header.png" alt="">
             <img class="soa-logo" src="./RII_Logo.png" alt="R-II Builders" onerror="this.style.display='none'">
-            <div class="soa-brand-banner" aria-hidden="true"></div>
           </div>
           <h1 class="soa-document-title">STATEMENT OF ACCOUNT</h1>
 
@@ -3636,7 +3646,19 @@
               Signature / Printed Name<br>Date: __________________<br>Time: __________________
             </div>
           </div>
-          <div class="soa-footer-note">For any questions or verification, please contact the Property Management office.</div>
+          <div class="soa-footer-contact">
+            <div class="soa-footer-contact-text">
+              <div>If there are any queries or verification with regards to this, please do not hesitate to contact us.</div>
+              <div>Phone Number: 8925-3301</div>
+              <div>Local Number: 214 or 215</div>
+              <div>Email: <a href="mailto:maintenance@riibuilders.com.ph">maintenance@riibuilders.com.ph</a></div>
+            </div>
+            <div class="soa-footer-qr">
+              <img src="./soa-assistance-qr.png" alt="QR code for administrative requests and building assistance">
+              <strong>SCAN ME!</strong><br>For Administrative Request &amp; Building Assistance
+            </div>
+          </div>
+          <img class="soa-footer-art" src="./bottom.png" alt="">
         </div>
       `;
       openModal('modalSoaSlip');
