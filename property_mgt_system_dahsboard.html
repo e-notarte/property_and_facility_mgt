@@ -2122,7 +2122,7 @@
                     <th style="min-width:180px;">Meter Unit *</th>
                     <th style="width:130px; text-align:right;">Previous</th>
                     <th style="width:130px; text-align:right;">Current *</th>
-                    <th style="width:110px; text-align:right;">Cons.</th>
+                    <th style="width:110px; text-align:right;">Cons. *</th>
                     <th style="width:130px; text-align:right;">Rate (₱) *</th>
                     <th style="width:145px; text-align:right;">Amount Due</th>
                     <th style="width:50px; text-align:center;"></th>
@@ -2837,16 +2837,14 @@
       const companyMeters = meters.filter(m => m.company === comp);
 
       tbody.innerHTML = modalMeterItems.map((item, idx) => {
-        const prev = parseFloat(item.prev_reading) || 0;
-        const curr = parseFloat(item.curr_reading) || 0;
         const rate = parseFloat(item.rate) || 0;
-        const cons = Math.max(0, curr - prev);
+        const cons = getModalItemConsumption(item);
         const amtDue = cons * rate;
 
         const filteredMeters = companyMeters.filter(m => !item.category || m.category === item.category);
 
         return `
-          <tr>
+          <tr data-item-index="${idx}">
             <td>
               <select class="form-control-neat" style="padding:6px 10px; height:36px; font-size:0.82rem; width:100%; min-width:125px;"
                 onchange="updateModalItemCategory(${idx}, this.value)">
@@ -2873,15 +2871,18 @@
                 value="${item.curr_reading !== undefined ? item.curr_reading : '0'}"
                 oninput="updateModalItemField(${idx}, 'curr_reading', this.value)" required>
             </td>
-            <td style="text-align:right; font-weight:600; padding:8px 8px; vertical-align:middle; color:var(--text); font-size:0.84rem;">
-              ${cons.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            <td>
+              <input type="number" step="any" min="0" class="form-control-neat m-item-consumption"
+                style="padding:6px 8px; height:36px; font-size:0.82rem; text-align:right; width:100%;"
+                value="${cons}" aria-label="Consumption"
+                oninput="updateModalItemField(${idx}, 'consumption', this.value)" required>
             </td>
             <td>
               <input type="number" step="any" min="0" class="form-control-neat" style="padding:6px 8px; height:36px; font-size:0.82rem; text-align:right; width:100%;"
                 value="${item.rate !== undefined ? item.rate : (item.category === 'Water' ? (tariffs.water_rate || 161.87) : (tariffs.power_rate || 15.23))}"
                 oninput="updateModalItemField(${idx}, 'rate', this.value)" required>
             </td>
-            <td style="text-align:right; font-weight:700; padding:8px 8px; vertical-align:middle; color:var(--primary); font-size:0.86rem;">
+            <td class="m-item-amount-due" style="text-align:right; font-weight:700; padding:8px 8px; vertical-align:middle; color:var(--primary); font-size:0.86rem;">
               ${formatCurrency(amtDue)}
             </td>
             <td style="text-align:center; vertical-align:middle;">
@@ -2895,6 +2896,15 @@
       }).join('');
 
       recalcReadingPreview();
+    }
+
+    function getModalItemConsumption(item) {
+      if (item.consumption !== undefined && item.consumption !== '') {
+        return Math.max(0, parseFloat(item.consumption) || 0);
+      }
+      const prev = parseFloat(item.prev_reading) || 0;
+      const curr = parseFloat(item.curr_reading) || 0;
+      return Math.max(0, curr - prev);
     }
 
     function addMeterItemRow(cat = 'Power', unit = '', prev = '0', curr = '0', rate = null) {
@@ -2931,6 +2941,13 @@
     function updateModalItemField(idx, field, val) {
       if (!modalMeterItems[idx]) return;
       modalMeterItems[idx][field] = val;
+      if (field === 'prev_reading' || field === 'curr_reading') {
+        const item = modalMeterItems[idx];
+        item.consumption = Math.max(0, (parseFloat(item.curr_reading) || 0) - (parseFloat(item.prev_reading) || 0));
+        const row = document.querySelector(`#mItemsTableBody tr[data-item-index="${idx}"]`);
+        const consumptionInput = row?.querySelector('.m-item-consumption');
+        if (consumptionInput) consumptionInput.value = item.consumption;
+      }
       recalcReadingPreview();
     }
 
@@ -2946,6 +2963,7 @@
         if (matched.last_reading) {
           modalMeterItems[idx].prev_reading = matched.last_reading;
           modalMeterItems[idx].curr_reading = matched.last_reading;
+          modalMeterItems[idx].consumption = 0;
         }
         renderModalMeterItems();
       }
@@ -3052,6 +3070,7 @@
         unit: row.unit,
         prev_reading: (row.prev_reading && row.prev_reading !== '—' && row.prev_reading !== '-') ? row.prev_reading : '0',
         curr_reading: (row.curr_reading && row.curr_reading !== '—' && row.curr_reading !== '-') ? row.curr_reading : '0',
+        consumption: row.consumption,
         rate: Number(row.rate) || (row.category === 'Water' ? (tariffs.water_rate || 161.87) : (tariffs.power_rate || 15.23))
       }));
 
@@ -3063,12 +3082,13 @@
       let powerSubtotal = 0;
       let waterSubtotal = 0;
 
-      modalMeterItems.forEach(item => {
-        const prev = parseFloat(item.prev_reading) || 0;
-        const curr = parseFloat(item.curr_reading) || 0;
+      modalMeterItems.forEach((item, idx) => {
         const rate = parseFloat(item.rate) || 0;
-        const cons = Math.max(0, curr - prev);
+        const cons = getModalItemConsumption(item);
         const amtDue = cons * rate;
+        const row = document.querySelector(`#mItemsTableBody tr[data-item-index="${idx}"]`);
+        const amountCell = row?.querySelector('.m-item-amount-due');
+        if (amountCell) amountCell.textContent = formatCurrency(amtDue);
         if ((item.category || '').toLowerCase() === 'water') {
           waterSubtotal += amtDue;
         } else {
@@ -3147,7 +3167,7 @@
         const prev = parseFloat(item.prev_reading) || 0;
         const curr = parseFloat(item.curr_reading) || 0;
         const rate = parseFloat(item.rate) || 0;
-        const cons = Math.max(0, curr - prev);
+        const cons = getModalItemConsumption(item);
         const amtDue = cons * rate;
         const vatAmt = (amtDue / 1.12) * 0.12;
         const ewtAmt = (amtDue / 1.12) * 0.02;
