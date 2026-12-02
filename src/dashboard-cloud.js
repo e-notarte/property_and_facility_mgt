@@ -1,0 +1,326 @@
+import { supabase, supabaseConfigurationError } from './supabaseClient.js';
+
+const STORAGE_KEYS = {
+  readings: 'pm_soa_readings_v1',
+  companies: 'pm_soa_companies_v1',
+  meters: 'pm_soa_meters_v1',
+  tariffs: 'pm_soa_tariffs_v1',
+  spaces: 'pm_soa_spaces_v1',
+};
+const PENDING_SYNC_KEY = 'pm_soa_cloud_sync_pending_v1';
+const TABLE_NAME = 'property_management_state';
+const WORKSPACE_ID = 'shared';
+const dashboardReady = document.readyState === 'loading'
+  ? new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+  : Promise.resolve();
+const APPROVED_DOMAINS = new Set([
+  'riibuilders.com',
+  'riibuilders.com.ph',
+  'rmrriibuilders.com',
+  'rmrriibuilders.com.ph',
+]);
+
+let currentUser = null;
+let cloudVersion = 0;
+let saveTimer = null;
+let saveQueue = Promise.resolve();
+let writesBlocked = false;
+let lastSaveError = '';
+let startupOverlay = null;
+let cloudErrorBanner = null;
+
+function isApprovedEmail(email) {
+  const domain = String(email || '').toLowerCase().split('@').pop();
+  return APPROVED_DOMAINS.has(domain);
+}
+
+function notify(message, type) {
+  if (typeof window.showToast === 'function') {
+    window.showToast(message, type);
+  } else {
+    console.error(message);
+  }
+}
+
+function getStartupOverlay() {
+  if (!startupOverlay) {
+    startupOverlay = document.createElement('div');
+    startupOverlay.setAttribute('role', 'status');
+    startupOverlay.style.cssText = [
+      'position:fixed',
+      'inset:0',
+      'z-index:10000',
+      'display:grid',
+      'place-content:center',
+      'padding:32px',
+      'background:#f8fafc',
+      'color:#1e355f',
+      'font:600 16px/1.5 Arial,sans-serif',
+      'text-align:center',
+    ].join(';');
+    document.body.appendChild(startupOverlay);
+  }
+  return startupOverlay;
+}
+
+function showStartupError(message) {
+  const overlay = getStartupOverlay();
+  overlay.setAttribute('role', 'alert');
+  overlay.style.color = '#991b1b';
+  overlay.textContent = message;
+}
+
+function clearStartupOverlay() {
+  startupOverlay?.remove();
+  startupOverlay = null;
+}
+
+function showCloudError(message) {
+  if (!cloudErrorBanner) {
+    cloudErrorBanner = document.createElement('div');
+    cloudErrorBanner.setAttribute('role', 'alert');
+    cloudErrorBanner.style.cssText = [
+      'position:fixed',
+      'top:12px',
+      'left:50%',
+      'transform:translateX(-50%)',
+      'z-index:9999',
+      'max-width:min(720px,calc(100vw - 24px))',
+      'padding:12px 16px',
+      'border:1px solid #fca5a5',
+      'border-radius:8px',
+      'background:#fef2f2',
+      'color:#991b1b',
+      'font:600 14px/1.45 Arial,sans-serif',
+      'box-shadow:0 4px 16px rgba(15,23,42,.16)',
+    ].join(';');
+    document.body.appendChild(cloudErrorBanner);
+  }
+  cloudErrorBanner.textContent = message;
+}
+
+function clearCloudError() {
+  cloudErrorBanner?.remove();
+  cloudErrorBanner = null;
+}
+
+function isValidWorkspaceState(state) {
+  return state
+    && Array.isArray(state.readings)
+    && state.companies && typeof state.companies === 'object' && !Array.isArray(state.companies)
+    && Array.isArray(state.meters)
+    && state.tariffs && typeof state.tariffs === 'object' && !Array.isArray(state.tariffs)
+    && Array.isArray(state.spaces);
+}
+
+function cacheWorkspaceState(state) {
+  if (!isValidWorkspaceState(state)) {
+    throw new Error('Supabase returned an invalid property-management data record.');
+  }
+
+  localStorage.setItem(STORAGE_KEYS.readings, JSON.stringify(state.readings));
+  localStorage.setItem(STORAGE_KEYS.companies, JSON.stringify(state.companies));
+  localStorage.setItem(STORAGE_KEYS.meters, JSON.stringify(state.meters));
+  localStorage.setItem(STORAGE_KEYS.tariffs, JSON.stringify(state.tariffs));
+  localStorage.setItem(STORAGE_KEYS.spaces, JSON.stringify(state.spaces));
+}
+
+function hasCachedWorkspaceState() {
+  return Object.values(STORAGE_KEYS).some((key) => localStorage.getItem(key) !== null);
+}
+
+function hasPendingLocalChanges() {
+  return localStorage.getItem(PENDING_SYNC_KEY) === 'true' && hasCachedWorkspaceState();
+}
+
+function clearWorkspaceCache(savedRevision) {
+  window.pmCloudNeedsInitialSave = false;
+  window.pmCloudNeedsSync = false;
+  if ((Number(window.pmBusinessDataRevision) || 0) !== savedRevision) return;
+
+  Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+  localStorage.removeItem(PENDING_SYNC_KEY);
+}
+
+async function fetchWorkspaceState() {
+  const { data, error } = await supabase
+    .from(TABLE_NAME)
+    .select('state, version')
+    .eq('id', WORKSPACE_ID)
+    .maybeSingle();
+
+  if (error) throw new Error(`Unable to load Supabase data: ${error.message}`);
+  return data;
+}
+
+async function saveWorkspaceState() {
+  if (!window.pmCloudReady || writesBlocked) return;
+  if (typeof window.pmCollectBusinessState !== 'function') {
+    throw new Error('The dashboard data is not ready to sync.');
+  }
+
+  const savedRevision = Number(window.pmBusinessDataRevision) || 0;
+  const state = window.pmCollectBusinessState();
+  if (!isValidWorkspaceState(state)) {
+    throw new Error('The dashboard data is invalid and was not synced.');
+  }
+
+  const updatedAt = new Date().toISOString();
+  if (cloudVersion === 0) {
+    const { data, error } = await supabase
+      .from(TABLE_NAME)
+      .insert({
+        id: WORKSPACE_ID,
+        state,
+        version: 1,
+        updated_at: updatedAt,
+        updated_by: currentUser.id,
+      })
+      .select('version')
+      .single();
+
+    if (error) {
+      if (error.code === '23505') {
+        writesBlocked = true;
+        throw new Error('Another user initialized the shared workspace. Reload the page to load their data.');
+      }
+      throw new Error(`Unable to save to Supabase: ${error.message}`);
+    }
+    cloudVersion = Number(data.version);
+    clearWorkspaceCache(savedRevision);
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from(TABLE_NAME)
+    .update({
+      state,
+      version: cloudVersion + 1,
+      updated_at: updatedAt,
+      updated_by: currentUser.id,
+    })
+    .eq('id', WORKSPACE_ID)
+    .eq('version', cloudVersion)
+    .select('version')
+    .maybeSingle();
+
+  if (error) throw new Error(`Unable to save to Supabase: ${error.message}`);
+  if (!data) {
+    writesBlocked = true;
+    throw new Error('The shared data changed in another session. Reload to sync the latest version before editing further.');
+  }
+  cloudVersion = Number(data.version);
+  clearWorkspaceCache(savedRevision);
+}
+
+function reportSaveError(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message === lastSaveError) return;
+  lastSaveError = message;
+  console.error('Supabase save failed.', error);
+  const statusMessage = writesBlocked
+    ? `${message} Changes on this device were not uploaded; export a registry backup before reloading.`
+    : `Unable to save to Supabase. Changes remain on this device and will retry after reconnect or your next edit. ${message}`;
+  showCloudError(statusMessage);
+  notify(statusMessage, 'danger');
+}
+
+function queueCloudSave() {
+  if (!window.pmCloudReady || writesBlocked) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    saveQueue = saveQueue
+      .then(saveWorkspaceState)
+      .then(() => {
+        lastSaveError = '';
+        clearCloudError();
+        notify('Changes saved to Supabase.', 'success');
+      })
+      .catch(reportSaveError);
+  }, 600);
+}
+
+async function initializeCloudWorkspace() {
+  getStartupOverlay().textContent = 'Connecting to Supabase...';
+  if (!supabase) throw new Error(supabaseConfigurationError);
+
+  window.pmSupabaseClient = supabase;
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw new Error(`Unable to verify your Supabase session: ${sessionError.message}`);
+
+  const session = sessionData.session;
+  if (!session) {
+    clearStartupOverlay();
+    window.location.replace('./index.html');
+    return;
+  }
+
+  if (!isApprovedEmail(session.user.email)) {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw new Error(`Unable to sign out this unauthorized account: ${error.message}`);
+    clearStartupOverlay();
+    window.location.replace('./index.html');
+    return;
+  }
+
+  currentUser = session.user;
+  window.pmUserEmail = currentUser.email;
+
+  const record = await fetchWorkspaceState();
+  const pendingLocalChanges = hasPendingLocalChanges();
+  if (record) {
+    cloudVersion = Number(record.version);
+    if (!Number.isInteger(cloudVersion) || cloudVersion < 1) {
+      throw new Error('The Supabase workspace has an invalid version.');
+    }
+    if (pendingLocalChanges) {
+      window.pmCloudNeedsSync = true;
+      window.pmCloudNeedsInitialSave = false;
+    } else {
+      cacheWorkspaceState(record.state);
+      if (window.pmDashboardReady) {
+        if (typeof window.pmApplyBusinessState !== 'function') {
+          throw new Error('The dashboard could not apply the shared Supabase data.');
+        }
+        window.pmApplyBusinessState(record.state);
+      }
+      window.pmCloudNeedsSync = false;
+      window.pmCloudNeedsInitialSave = false;
+    }
+  } else {
+    window.pmCloudNeedsInitialSave = true;
+    window.pmCloudNeedsSync = false;
+    window.pmCloudHadLocalData = hasCachedWorkspaceState();
+  }
+
+  window.pmCloudReady = true;
+  window.queuePropertyManagementCloudSave = queueCloudSave;
+  window.addEventListener('online', queueCloudSave);
+
+  await dashboardReady;
+  if (window.pmCloudNeedsInitialSave || window.pmCloudNeedsSync) {
+    const syncingPendingChanges = window.pmCloudNeedsSync;
+    const importingLocalData = window.pmCloudNeedsInitialSave && window.pmCloudHadLocalData;
+    try {
+      await saveWorkspaceState();
+      notify(
+        syncingPendingChanges
+          ? 'Pending browser changes were synchronized to Supabase.'
+          : importingLocalData
+            ? 'Existing browser data was imported into Supabase.'
+            : 'Initial property-management data was saved to Supabase.',
+        'success',
+      );
+    } catch (error) {
+      reportSaveError(error);
+    }
+  } else {
+    clearWorkspaceCache(Number(window.pmBusinessDataRevision) || 0);
+  }
+  clearStartupOverlay();
+}
+
+initializeCloudWorkspace().catch((error) => {
+  console.error('Supabase initialization failed.', error);
+  showStartupError(`Unable to connect to Supabase. ${error.message} Reload after fixing the configuration or database setup.`);
+});
