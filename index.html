@@ -941,10 +941,6 @@
                     password
                 });
                 if (error) {
-                    if (isDefaultAdmin) {
-                        completeLogin('local');
-                        return;
-                    }
                     errorMsg.style.display = 'flex';
                     errorMsg.querySelector('span').textContent = error.message;
                     return;
@@ -952,10 +948,6 @@
 
                 completeLogin('supabase');
             } catch (error) {
-                if (isDefaultAdmin) {
-                    completeLogin('local');
-                    return;
-                }
                 errorMsg.style.display = 'flex';
                 errorMsg.querySelector('span').textContent = `Unable to sign in: ${error.message || error}`;
             } finally {

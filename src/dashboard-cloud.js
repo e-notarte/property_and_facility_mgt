@@ -381,6 +381,7 @@ async function initializeCloudWorkspace() {
   if (isLocalSession) {
     window.pmUserEmail = sessionStorage.getItem('property-management-email') || 'admin@riibuilders.com.ph';
     clearStartupOverlay();
+    notify('Local-only session: records stay on this browser and are not sent to Supabase. Sign out and sign in with your Supabase account to sync.', 'warning');
     return;
   }
 
