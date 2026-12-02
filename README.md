@@ -1,21 +1,6 @@
 # Property and Facility Management System
 
-A web-based system for managing properties, facilities, and related operations.
-
-## Features
-
-- Property management
-- Facility management
-- Dashboard and reporting
-- Database-backed data storage
-
-## Technologies
-
-- HTML
-- JavaScript
-- JSON
-- Vite
-- GitHub Pages
+A web-based system for managing properties, facilities, SOAs, and utilities.
 
 ## Live Website
 
@@ -28,3 +13,15 @@ https://e-notarte.github.io/property_and_facility_mgt/
 ```bash
 git clone https://github.com/e-notarte/property_and_facility_mgt.git
 cd property_and_facility_mgt
+```
+
+2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+3. Run `npm ci` and `npm run dev`.
+
+## Supabase setup
+
+1. In the Supabase SQL Editor, run [`supabase/migrations/20261202000000_create_property_management_state.sql`](./supabase/migrations/20261202000000_create_property_management_state.sql).
+2. Keep the existing staff accounts in Supabase Auth. Only the approved R-II email domains listed in the migration can access the shared workspace.
+3. For GitHub Pages builds, add repository Actions variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+
+The dashboard imports this browser's saved business data only when the shared workspace has no row yet. Supabase is authoritative thereafter. Temporary browser data is cleared after a confirmed cloud save; unsynced data remains cached locally for retry. The publishable key is intended for browser use; never use a service-role key in the app.
