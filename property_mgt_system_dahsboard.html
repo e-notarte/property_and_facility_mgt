@@ -2194,10 +2194,12 @@
                     (Sample 100 kWh Power Consumption)
                   </div>
                   <div
-                    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; font-size:0.8rem;">
+                    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; font-size:0.8rem;">
                     <div><span style="color:var(--text-muted);">Base Amount:</span> <strong id="simBaseAmt">₱
                         0.00</strong></div>
                     <div><span style="color:var(--text-muted);">Admin Fee (10%):</span> <strong id="simAdminAmt">₱
+                        0.00</strong></div>
+                    <div><span style="color:var(--text-muted);">System Loss:</span> <strong id="simSysLossAmt">₱
                         0.00</strong></div>
                     <div><span style="color:var(--text-muted);">Less 2% EWT:</span> <strong id="simEwtAmt"
                         style="color:var(--danger);">(₱ 0.00)</strong></div>
@@ -2408,10 +2410,11 @@
           </div>
 
           <!-- SUMMARY PREVIEW -->
-          <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:14px; font-size:0.82rem;">
+          <div style="background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:14px; font-size:0.82rem;">
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Power Total (Less EWT):</span> <strong id="mReadPowerSummary" style="color:var(--primary); font-size:0.92rem;">₱ 0.00</strong></div>
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Water Total (Less EWT):</span> <strong id="mReadWaterSummary" style="color:var(--info); font-size:0.92rem;">₱ 0.00</strong></div>
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Admin Fee (10%):</span> <strong id="mReadAdminSummary" style="font-size:0.92rem;">₱ 0.00</strong></div>
+            <div><span id="mReadSysLossLabel" style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">System Loss (1.95%):</span> <strong id="mReadSysLossSummary" style="font-size:0.92rem;">₱ 0.00</strong></div>
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Less 2% EWT:</span> <strong id="mReadEwtSummary" style="color:var(--danger); font-size:0.92rem;">(₱ 0.00)</strong></div>
             <div><span style="color:var(--text-muted); display:block; font-size:0.76rem; margin-bottom:2px;">Total Net Billed:</span> <strong id="mReadNetPreview" style="color:var(--success); font-size:1.02rem;">₱ 0.00</strong></div>
           </div>
@@ -2959,19 +2962,28 @@
         g.rows.push(r);
       });
 
-      // Compute Admin Fee (10% of meter due for power and water), System Loss Other Charges VAT & EWT, and Net
+      // Compute Admin Fee, System Loss, Other Charges VAT & EWT, and Net
+      const adminPct = (Number(tariffs.admin_fee_pct) || 10) / 100;
+      const sysLossPct = (Number(tariffs.system_loss_pct) || 1.95) / 100;
+      const vatPct = (Number(tariffs.vat_pct) || 12) / 100;
+      const ewtPct = (Number(tariffs.ewt_pct) || 2) / 100;
+      const vatDivisor = 1 + vatPct;
+
       map.forEach(g => {
         const totalMeterDue = g.power_due + g.water_due;
-        g.admin_fee_total = totalMeterDue * 0.10;
+        g.admin_fee_total = totalMeterDue * adminPct;
+        if (g.sys_loss_total <= 0 && totalMeterDue > 0) {
+          g.sys_loss_total = totalMeterDue * sysLossPct;
+        }
 
         // VAT & EWT on Other Charges (System Loss + Admin Fee)
         const otherBase = g.sys_loss_total + g.admin_fee_total;
-        g.vat_total = (otherBase / 1.12) * 0.12;
-        g.ewt_total = (otherBase / 1.12) * 0.02;
+        g.vat_total = (otherBase / vatDivisor) * vatPct;
+        g.ewt_total = (otherBase / vatDivisor) * ewtPct;
 
         // Sub-meter category nets (deducted of their own 2% EWT)
-        const powerEwt = (g.power_due / 1.12) * 0.02;
-        const waterEwt = (g.water_due / 1.12) * 0.02;
+        const powerEwt = (g.power_due / vatDivisor) * ewtPct;
+        const waterEwt = (g.water_due / vatDivisor) * ewtPct;
         const powerNet = g.power_due - powerEwt;
         const waterNet = g.water_due - waterEwt;
 
@@ -3507,15 +3519,23 @@
         }
       });
 
-      const powerEwt = (powerSubtotal / 1.12) * 0.02;
-      const waterEwt = (waterSubtotal / 1.12) * 0.02;
+      const adminPct = (Number(tariffs.admin_fee_pct) || 10) / 100;
+      const sysLossPct = (Number(tariffs.system_loss_pct) || 1.95) / 100;
+      const vatPct = (Number(tariffs.vat_pct) || 12) / 100;
+      const ewtPct = (Number(tariffs.ewt_pct) || 2) / 100;
+      const vatDivisor = 1 + vatPct;
+
+      const powerEwt = (powerSubtotal / vatDivisor) * ewtPct;
+      const waterEwt = (waterSubtotal / vatDivisor) * ewtPct;
       const powerNet = powerSubtotal - powerEwt;
       const waterNet = waterSubtotal - waterEwt;
 
       const totalAmtDue = powerSubtotal + waterSubtotal;
-      const adminFee = totalAmtDue * 0.10;
-      const ewtAmt = (totalAmtDue / 1.12) * 0.02;
-      const net = totalAmtDue + adminFee - ewtAmt;
+      const adminFee = totalAmtDue * adminPct;
+      const sysLoss = totalAmtDue * sysLossPct;
+      const otherEwt = ((adminFee + sysLoss) / vatDivisor) * ewtPct;
+      const totalEwt = powerEwt + waterEwt + otherEwt;
+      const net = powerNet + waterNet + adminFee + sysLoss - otherEwt;
 
       const pSum = document.getElementById('mReadPowerSummary');
       if (pSum) pSum.textContent = formatCurrency(powerNet);
@@ -3526,8 +3546,14 @@
       const aSum = document.getElementById('mReadAdminSummary');
       if (aSum) aSum.textContent = formatCurrency(adminFee);
 
+      const sLbl = document.getElementById('mReadSysLossLabel');
+      if (sLbl) sLbl.textContent = `System Loss (${Number(tariffs.system_loss_pct || 1.95)}%):`;
+
+      const sSum = document.getElementById('mReadSysLossSummary');
+      if (sSum) sSum.textContent = formatCurrency(sysLoss);
+
       const eSum = document.getElementById('mReadEwtSummary');
-      if (eSum) eSum.textContent = `(${formatCurrency(ewtAmt)})`;
+      if (eSum) eSum.textContent = `(${formatCurrency(totalEwt)})`;
 
       const netPrev = document.getElementById('mReadNetPreview');
       if (netPrev) netPrev.textContent = formatCurrency(net);
@@ -3578,6 +3604,12 @@
         }
       }
 
+      const adminPct = (Number(tariffs.admin_fee_pct) || 10) / 100;
+      const sysLossPct = (Number(tariffs.system_loss_pct) || 1.95) / 100;
+      const vatPct = (Number(tariffs.vat_pct) || 12) / 100;
+      const ewtPct = (Number(tariffs.ewt_pct) || 2) / 100;
+      const vatDivisor = 1 + vatPct;
+
       const newEntries = [];
       validItems.forEach((item, i) => {
         const prev = parseFloat(item.prev_reading) || 0;
@@ -3585,10 +3617,14 @@
         const rate = parseFloat(item.rate) || 0;
         const cons = getModalItemConsumption(item);
         const amtDue = cons * rate;
-        const vatAmt = (amtDue / 1.12) * 0.12;
-        const ewtAmt = (amtDue / 1.12) * 0.02;
-        const adminFee = amtDue * 0.10;
-        const net = amtDue + adminFee - ewtAmt;
+        const vatAmt = (amtDue / vatDivisor) * vatPct;
+        const ewtAmt = (amtDue / vatDivisor) * ewtPct;
+        const adminFee = amtDue * adminPct;
+        const sysLossInc = amtDue * sysLossPct;
+        const sysLossExl = sysLossInc / vatDivisor;
+        const sysLossPlusAdmin = sysLossInc + adminFee;
+        const otherEwt = (sysLossPlusAdmin / vatDivisor) * ewtPct;
+        const net = (amtDue - ewtAmt) + sysLossPlusAdmin - otherEwt;
 
         const entry = {
           id: item.original_reading_id || ('rd_' + Date.now() + '_' + i + '_' + Math.random().toString(36).substr(2, 4)),
@@ -3609,12 +3645,12 @@
           vat_amt: vatAmt,
           ewt_amt: ewtAmt,
           amount_less_ewt: amtDue - ewtAmt,
-          system_loss_inc: 0,
-          system_loss_exl: 0,
+          system_loss_inc: sysLossInc,
+          system_loss_exl: sysLossExl,
           admin_fee_10: adminFee,
-          admin_fee_base: adminFee / 1.12,
-          sysloss_plus_admin: adminFee,
-          other_ewt_2: (adminFee / 1.12) * 0.02,
+          admin_fee_base: adminFee / vatDivisor,
+          sysloss_plus_admin: sysLossPlusAdmin,
+          other_ewt_2: otherEwt,
           net_amount: net,
           payment_status: 'Unpaid',
           payment_date: ''
@@ -4198,21 +4234,29 @@
     function recalcTariffSimulation() {
       const pRate = parseFloat(document.getElementById('tariffPowerRate')?.value) || 15.23;
       const aPct = (parseFloat(document.getElementById('tariffAdminFeePct')?.value) || 10) / 100;
+      const vPct = (parseFloat(document.getElementById('tariffVatPct')?.value) || 12) / 100;
       const ePct = (parseFloat(document.getElementById('tariffEwtPct')?.value) || 2) / 100;
+      const sPct = (parseFloat(document.getElementById('tariffSysLossPct')?.value) || 1.95) / 100;
+      const vatDivisor = 1 + vPct;
 
       const base = 100 * pRate;
       const admin = base * aPct;
-      const ewt = (base / 1.12) * ePct;
-      const net = base + admin - ewt;
+      const sysLoss = base * sPct;
+      const baseEwt = (base / vatDivisor) * ePct;
+      const otherEwt = ((admin + sysLoss) / vatDivisor) * ePct;
+      const totalEwt = baseEwt + otherEwt;
+      const net = (base - baseEwt) + admin + sysLoss - otherEwt;
 
       const simBase = document.getElementById('simBaseAmt');
       const simAdmin = document.getElementById('simAdminAmt');
+      const simSysLoss = document.getElementById('simSysLossAmt');
       const simEwt = document.getElementById('simEwtAmt');
       const simNet = document.getElementById('simNetAmt');
 
       if (simBase) simBase.textContent = formatCurrency(base);
       if (simAdmin) simAdmin.textContent = formatCurrency(admin);
-      if (simEwt) simEwt.textContent = `(${formatCurrency(ewt)})`;
+      if (simSysLoss) simSysLoss.textContent = formatCurrency(sysLoss);
+      if (simEwt) simEwt.textContent = `(${formatCurrency(totalEwt)})`;
       if (simNet) simNet.textContent = formatCurrency(net);
     }
 
@@ -4228,6 +4272,7 @@
         last_updated: tryToIsoDate(formatTodayDisplayDate())
       };
       persistPmData(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
+      renderSoaTable();
       renderRegistryKPIs();
       showToast('Active billing tariffs and regulatory rates updated successfully!', 'success');
     }
@@ -4243,6 +4288,7 @@
         last_updated: tryToIsoDate(formatTodayDisplayDate())
       };
       persistPmData(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
+      renderSoaTable();
       renderRegistryTariffs();
       renderRegistryKPIs();
       showToast('Billing tariffs reset to defaults.', 'info');
