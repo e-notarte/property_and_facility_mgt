@@ -375,6 +375,15 @@ function queueCloudSave() {
 }
 
 async function initializeCloudWorkspace() {
+  const isLocalSession = sessionStorage.getItem('property-management-authenticated') === 'true'
+    && sessionStorage.getItem('property-management-auth-mode') === 'local';
+
+  if (isLocalSession) {
+    window.pmUserEmail = sessionStorage.getItem('property-management-email') || 'admin@riibuilders.com.ph';
+    clearStartupOverlay();
+    return;
+  }
+
   getStartupOverlay().textContent = 'Connecting to Supabase...';
   if (!supabase) throw new Error(supabaseConfigurationError);
 
