@@ -6,6 +6,7 @@ const STORAGE_KEYS = {
   meters: 'pm_soa_meters_v1',
   tariffs: 'pm_soa_tariffs_v1',
   spaces: 'pm_soa_spaces_v1',
+  recycleBin: 'pm_soa_recycle_bin_v1',
 };
 const PENDING_SYNC_KEY = 'pm_soa_cloud_sync_pending_v1';
 const LAST_SYNCED_STATE_KEY = 'pm_soa_last_synced_cloud_state_v1';
@@ -152,19 +153,29 @@ function isValidWorkspaceState(state) {
     && state.companies && typeof state.companies === 'object' && !Array.isArray(state.companies)
     && Array.isArray(state.meters)
     && state.tariffs && typeof state.tariffs === 'object' && !Array.isArray(state.tariffs)
-    && Array.isArray(state.spaces);
+    && Array.isArray(state.spaces)
+    && (state.recycleBin === undefined || Array.isArray(state.recycleBin));
 }
 
-function cacheWorkspaceState(state) {
+function normalizeWorkspaceState(state) {
   if (!isValidWorkspaceState(state)) {
     throw new Error('Supabase returned an invalid property-management data record.');
   }
+  return {
+    ...state,
+    recycleBin: Array.isArray(state.recycleBin) ? state.recycleBin : [],
+  };
+}
 
-  localStorage.setItem(STORAGE_KEYS.readings, JSON.stringify(state.readings));
-  localStorage.setItem(STORAGE_KEYS.companies, JSON.stringify(state.companies));
-  localStorage.setItem(STORAGE_KEYS.meters, JSON.stringify(state.meters));
-  localStorage.setItem(STORAGE_KEYS.tariffs, JSON.stringify(state.tariffs));
-  localStorage.setItem(STORAGE_KEYS.spaces, JSON.stringify(state.spaces));
+function cacheWorkspaceState(state) {
+  const normalizedState = normalizeWorkspaceState(state);
+
+  localStorage.setItem(STORAGE_KEYS.readings, JSON.stringify(normalizedState.readings));
+  localStorage.setItem(STORAGE_KEYS.companies, JSON.stringify(normalizedState.companies));
+  localStorage.setItem(STORAGE_KEYS.meters, JSON.stringify(normalizedState.meters));
+  localStorage.setItem(STORAGE_KEYS.tariffs, JSON.stringify(normalizedState.tariffs));
+  localStorage.setItem(STORAGE_KEYS.spaces, JSON.stringify(normalizedState.spaces));
+  localStorage.setItem(STORAGE_KEYS.recycleBin, JSON.stringify(normalizedState.recycleBin));
 }
 
 function hasCachedWorkspaceState() {
@@ -190,14 +201,17 @@ function readLastSyncedWorkspaceState() {
   if (!Number.isInteger(version) || version < 1 || !isValidWorkspaceState(cached.state)) {
     throw new Error('The saved offline cloud snapshot is invalid and cannot be used.');
   }
-  return { version, state: cached.state };
+  return { version, state: normalizeWorkspaceState(cached.state) };
 }
 
 function persistLastSyncedWorkspaceState(state, version) {
-  if (!isValidWorkspaceState(state) || !Number.isInteger(Number(version)) || Number(version) < 1) {
+  if (!Number.isInteger(Number(version)) || Number(version) < 1) {
     throw new Error('Unable to cache an invalid Supabase workspace snapshot.');
   }
-  localStorage.setItem(LAST_SYNCED_STATE_KEY, JSON.stringify({ version: Number(version), state }));
+  localStorage.setItem(LAST_SYNCED_STATE_KEY, JSON.stringify({
+    version: Number(version),
+    state: normalizeWorkspaceState(state),
+  }));
 }
 
 function clearWorkspaceCache(savedRevision) {
