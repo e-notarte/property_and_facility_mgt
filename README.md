@@ -25,3 +25,5 @@ cd property_and_facility_mgt
 3. For GitHub Pages builds, add repository Actions variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 The dashboard imports this browser's saved business data only when the shared workspace has no row yet. Supabase is authoritative thereafter. Open dashboards receive shared changes through Realtime and periodically check for updates as a fallback. The last confirmed cloud snapshot and pending edits are retained locally so an authenticated user can reopen the dashboard offline and retry changes when the connection returns. If the cloud version changed while this device was offline, syncing is blocked to prevent overwriting newer shared data. The publishable key is intended for browser use; never use a service-role key in the app.
+
+Deleted SOAs and their meter readings, meters, and tenants are kept in the Recycle Bin. Restores, permanent deletions, and the Recycle Bin contents sync as part of the shared `property_management_state` record.
