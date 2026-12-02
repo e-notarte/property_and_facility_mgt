@@ -823,6 +823,26 @@
       border-color: var(--primary);
     }
 
+    .btn-delete-row {
+      background: #fff;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 6px;
+      width: 30px;
+      height: 28px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+    }
+
+    .btn-delete-row:hover {
+      background: #fef2f2;
+      border-color: #ef4444;
+    }
+
     /* TENANT GRID */
     .tenant-grid {
       display: grid;
@@ -2603,6 +2623,28 @@
     const PM_METERS_STORAGE_KEY = 'pm_soa_meters_v1';
     const PM_TARIFFS_STORAGE_KEY = 'pm_soa_tariffs_v1';
     const PM_SPACES_STORAGE_KEY = 'pm_soa_spaces_v1';
+    const PM_CLOUD_PENDING_STORAGE_KEY = 'pm_soa_cloud_sync_pending_v1';
+    let pmBusinessDataRevision = 0;
+    window.pmBusinessDataRevision = pmBusinessDataRevision;
+
+    function persistPmData(key, value) {
+      localStorage.setItem(key, value);
+      localStorage.setItem(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
+      localStorage.setItem(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
+      localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+      localStorage.setItem(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
+      localStorage.setItem(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
+      localStorage.setItem(PM_CLOUD_PENDING_STORAGE_KEY, 'true');
+      window.pmBusinessDataRevision = ++pmBusinessDataRevision;
+      window.queuePropertyManagementCloudSave?.();
+    }
+
+    function removePmData(key) {
+      localStorage.removeItem(key);
+      localStorage.setItem(PM_CLOUD_PENDING_STORAGE_KEY, 'true');
+      window.pmBusinessDataRevision = ++pmBusinessDataRevision;
+      window.queuePropertyManagementCloudSave?.();
+    }
 
     const DATE_MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const DATE_MONTH_LOOKUP = DATE_MONTH_ABBR.reduce((acc, m, idx) => {
@@ -2625,6 +2667,26 @@
     let spaces = [];
     let fixedDues = [];
     let costAverages = [];
+
+    window.pmCollectBusinessState = () => ({
+      readings,
+      companies: companyDirectory,
+      meters,
+      tariffs,
+      spaces
+    });
+
+    window.pmApplyBusinessState = (state) => {
+      readings = state.readings;
+      companyDirectory = state.companies;
+      meters = state.meters;
+      tariffs = state.tariffs;
+      spaces = state.spaces;
+      renderSoaTable();
+      renderReadingsTable();
+      renderSharedDuesTables();
+      renderDataRegistry();
+    };
 
     function formatCurrency(val) {
       const num = parseFloat(val) || 0;
@@ -2964,13 +3026,52 @@
               </button>
             </td>
             <td style="text-align:center;">
-              <button type="button" class="btn-slip-row" onclick="openSoaSlip('${escapeHtml(s.soa_no)}')">
-                <i class="fa-solid fa-file-lines"></i> Slip
-              </button>
+              <div style="display:flex; justify-content:center; align-items:center; gap:5px;">
+                <button type="button" class="btn-slip-row" onclick="openSoaSlip('${escapeHtml(s.soa_no)}')">
+                  <i class="fa-solid fa-file-lines"></i> Slip
+                </button>
+                <button type="button" class="btn-delete-row" onclick="deleteSoa(this)"
+                  data-soa-no="${escapeHtml(s.soa_no)}" title="Delete SOA and its meter readings"
+                  aria-label="Delete SOA ${escapeHtml(s.soa_no)}">
+                  <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                </button>
+              </div>
             </td>
           </tr>
         `;
       }).join('');
+    }
+
+    function deleteSoa(button) {
+      const soaNo = button?.dataset?.soaNo || '';
+      if (!soaNo) return;
+      const targetRows = readings.filter(r => r.soa_no === soaNo);
+      if (targetRows.length === 0) return;
+      if (!confirm(`Delete SOA ${soaNo} and its ${targetRows.length} meter reading${targetRows.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+
+      const affectedUnits = new Set(targetRows.map(r => String(r.unit || '').toLowerCase()));
+      readings = readings.filter(r => r.soa_no !== soaNo);
+
+      affectedUnits.forEach(unitCode => {
+        const meter = meters.find(m => String(m.code || '').toLowerCase() === unitCode);
+        if (!meter) return;
+        const remainingReadings = readings.filter(r => String(r.unit || '').toLowerCase() === unitCode);
+        const latestReading = remainingReadings
+          .slice()
+          .sort((a, b) => (tryToIsoDate(b.soa_date) || '').localeCompare(tryToIsoDate(a.soa_date) || ''))[0];
+        meter.last_reading = latestReading
+          ? String(latestReading.curr_reading || latestReading.prev_reading || meter.initial_reading || '0')
+          : String(meter.initial_reading || '0');
+        meter.total_consumption = remainingReadings.reduce((total, reading) => total + (Number(reading.consumption) || 0), 0);
+        meter.readings_count = remainingReadings.length;
+      });
+
+      persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
+      persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+      renderSoaTable();
+      renderReadingsTable();
+      renderDataRegistry();
+      showToast(`SOA ${soaNo} and its meter readings were deleted.`, 'warning');
     }
 
     function toggleSoaPaymentStatus(soaNo) {
@@ -2982,7 +3083,7 @@
         r.payment_status = nextStatus;
         r.payment_date = nextStatus === 'Paid' ? todayIso : '';
       });
-      localStorage.setItem(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
+      persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
       renderSoaTable();
     }
 
@@ -3474,8 +3575,8 @@
 
       // Insert all new entries at start of readings
       readings = [...newEntries, ...readings];
-      localStorage.setItem(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
-      localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+      persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
+      persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
 
       closeModal('modalAddReading');
       renderSoaTable();
@@ -4068,7 +4169,7 @@
         system_loss_pct: parseFloat(document.getElementById('tariffSysLossPct').value) || 1.95,
         last_updated: tryToIsoDate(formatTodayDisplayDate())
       };
-      localStorage.setItem(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
+      persistPmData(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
       renderRegistryKPIs();
       showToast('Active billing tariffs and regulatory rates updated successfully!', 'success');
     }
@@ -4083,7 +4184,7 @@
         system_loss_pct: 1.95,
         last_updated: tryToIsoDate(formatTodayDisplayDate())
       };
-      localStorage.setItem(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
+      persistPmData(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
       renderRegistryTariffs();
       renderRegistryKPIs();
       showToast('Billing tariffs reset to defaults.', 'info');
@@ -4205,7 +4306,7 @@
           };
           if (origCode !== code) {
             readings.forEach(r => { if (r.unit === origCode) r.unit = code; });
-            localStorage.setItem(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
+            persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
           }
         }
       } else {
@@ -4216,7 +4317,7 @@
         });
       }
 
-      localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+      persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
       closeModal('modalRegisterMeter');
       renderDataRegistry();
       showToast(`Meter "${code}" saved successfully!`, 'success');
@@ -4226,7 +4327,7 @@
       const m = meters.find(x => x.code === code);
       if (!m) return;
       m.status = m.status === 'Active' ? 'Inactive' : 'Active';
-      localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+      persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
       renderRegistryMetersTable();
       renderRegistryKPIs();
       showToast(`Meter "${code}" status changed to ${m.status}.`, 'info');
@@ -4235,7 +4336,7 @@
     function deleteMeter(code) {
       if (!confirm(`Are you sure you want to delete meter "${code}" from the registry?`)) return;
       meters = meters.filter(m => m.code !== code);
-      localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+      persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
       renderDataRegistry();
       showToast(`Meter "${code}" removed from registry.`, 'warning');
     }
@@ -4307,15 +4408,15 @@
         delete companyDirectory[origCode];
         meters.forEach(m => { if (m.company === origCode) m.company = code; });
         readings.forEach(r => { if (r.company === origCode) r.company = code; });
-        localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
-        localStorage.setItem(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
+        persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+        persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
       }
 
       companyDirectory[code] = {
         code, name, address, status, contact_person: contact, email, phone
       };
 
-      localStorage.setItem(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
+      persistPmData(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
       closeModal('modalRegisterTenant');
       renderDataRegistry();
       renderSoaTable();
@@ -4333,7 +4434,7 @@
       }
 
       delete companyDirectory[code];
-      localStorage.setItem(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
+      persistPmData(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
       renderDataRegistry();
       showToast(`Company "${name}" removed from registry.`, 'warning');
     }
@@ -4375,23 +4476,23 @@
 
           if (data.companies && typeof data.companies === 'object') {
             companyDirectory = data.companies;
-            localStorage.setItem(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
+            persistPmData(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
           }
           if (Array.isArray(data.meters)) {
             meters = data.meters;
-            localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+            persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
           }
           if (data.tariffs && typeof data.tariffs === 'object') {
             tariffs = { ...tariffs, ...data.tariffs };
-            localStorage.setItem(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
+            persistPmData(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
           }
           if (Array.isArray(data.spaces)) {
             spaces = data.spaces;
-            localStorage.setItem(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
+            persistPmData(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
           }
           if (Array.isArray(data.readings)) {
             readings = data.readings;
-            localStorage.setItem(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
+            persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
           }
 
           renderDataRegistry();
@@ -4420,11 +4521,11 @@
     }
 
     function executeResetSeedData() {
-      localStorage.removeItem(PM_SOA_STORAGE_KEY);
-      localStorage.removeItem(PM_COMPANIES_STORAGE_KEY);
-      localStorage.removeItem(PM_METERS_STORAGE_KEY);
-      localStorage.removeItem(PM_TARIFFS_STORAGE_KEY);
-      localStorage.removeItem(PM_SPACES_STORAGE_KEY);
+      removePmData(PM_SOA_STORAGE_KEY);
+      removePmData(PM_COMPANIES_STORAGE_KEY);
+      removePmData(PM_METERS_STORAGE_KEY);
+      removePmData(PM_TARIFFS_STORAGE_KEY);
+      removePmData(PM_SPACES_STORAGE_KEY);
 
       const seed = window.soaBillingSeedData || {};
       readings = Array.isArray(seed.readings) ? JSON.parse(JSON.stringify(seed.readings)) : [];
@@ -4456,11 +4557,11 @@
       };
       spaces = JSON.parse(JSON.stringify(DEFAULT_SPACES));
 
-      localStorage.setItem(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
-      localStorage.setItem(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
-      localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
-      localStorage.setItem(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
-      localStorage.setItem(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
+      persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
+      persistPmData(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
+      persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+      persistPmData(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
+      persistPmData(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
 
       closeModal('modalResetConfirm');
       renderSoaTable();
@@ -4561,7 +4662,8 @@
 
       if (accountMenuEmail) {
         const loggedInEmail =
-          sessionStorage.getItem('property-management-email') ||
+            window.pmUserEmail ||
+            sessionStorage.getItem('property-management-email') ||
           'Administrator';
         accountMenuEmail.textContent = loggedInEmail;
       }
@@ -4580,22 +4682,40 @@
           }
         });
       }
+      window.pmDashboardReady = true;
     });
 
     function openAccountDetails() {
       const email =
+        window.pmUserEmail ||
         sessionStorage.getItem('property-management-email') ||
         'Administrator';
       window.alert(`Property Admin\nEmail: ${email}`);
     }
 
-    function logoutPropertyAdmin() {
-      sessionStorage.removeItem('property-management-authenticated');
+    async function logoutPropertyAdmin() {
+      const supabaseClient = window.pmSupabaseClient;
+      if (!supabaseClient) {
+        showToast('Supabase authentication is unavailable. Please reload and try again.', 'danger');
+        return;
+      }
+
+      try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+          showToast(`Unable to sign out: ${error.message}`, 'danger');
+          return;
+        }
+      } catch (error) {
+        showToast(`Unable to sign out: ${error.message || error}`, 'danger');
+        return;
+      }
       sessionStorage.removeItem('property-management-email');
-      window.location.replace('./');
+      window.location.replace('./index.html');
     }
 
   </script>
+  <script type="module" src="./src/dashboard-cloud.js"></script>
 </body>
 
 </html>
