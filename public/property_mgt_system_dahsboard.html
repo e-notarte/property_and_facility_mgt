@@ -2647,8 +2647,34 @@
     const PM_TARIFFS_STORAGE_KEY = 'pm_soa_tariffs_v1';
     const PM_SPACES_STORAGE_KEY = 'pm_soa_spaces_v1';
     const PM_CLOUD_PENDING_STORAGE_KEY = 'pm_soa_cloud_sync_pending_v1';
+    const PM_SOA_ARCHIVE_STORAGE_KEY = 'pm_soa_readings_archive_v1';
+    const PM_SOA_CLEANUP_MIGRATION_KEY = 'pm_soa_cleanup_migration_v1';
+    const PM_SOA_CLEANUP_MIGRATION_VERSION = '2026-12-02';
     let pmBusinessDataRevision = 0;
+    let archivedReadings = [];
     window.pmBusinessDataRevision = pmBusinessDataRevision;
+
+    function archiveAndClearLegacySoaReadings() {
+      if (localStorage.getItem(PM_SOA_CLEANUP_MIGRATION_KEY) === PM_SOA_CLEANUP_MIGRATION_VERSION) {
+        archivedReadings = JSON.parse(localStorage.getItem(PM_SOA_ARCHIVE_STORAGE_KEY) || '[]');
+        if (!Array.isArray(archivedReadings)) {
+          throw new Error('The saved SOA archive is not a valid list.');
+        }
+        return 0;
+      }
+
+      const currentReadings = JSON.parse(localStorage.getItem(PM_SOA_STORAGE_KEY) || '[]');
+      const existingArchive = JSON.parse(localStorage.getItem(PM_SOA_ARCHIVE_STORAGE_KEY) || '[]');
+      if (!Array.isArray(currentReadings) || !Array.isArray(existingArchive)) {
+        throw new Error('Stored SOA data is not a valid list.');
+      }
+
+      archivedReadings = existingArchive.concat(currentReadings);
+      localStorage.setItem(PM_SOA_ARCHIVE_STORAGE_KEY, JSON.stringify(archivedReadings));
+      localStorage.setItem(PM_SOA_STORAGE_KEY, JSON.stringify([]));
+      localStorage.setItem(PM_SOA_CLEANUP_MIGRATION_KEY, PM_SOA_CLEANUP_MIGRATION_VERSION);
+      return currentReadings.length;
+    }
 
     function persistPmData(key, value) {
       localStorage.setItem(key, value);
@@ -4553,6 +4579,7 @@
         tariffs: tariffs,
         spaces: spaces,
         readings: readings,
+        archived_readings: archivedReadings,
         fixed_dues: fixedDues,
         cost_averages: costAverages
       };
@@ -4676,6 +4703,16 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const archivedCount = archiveAndClearLegacySoaReadings();
+        if (archivedCount > 0) {
+          showToast(`${archivedCount} existing SOA readings were archived and cleared on this device.`, 'info');
+        }
+      } catch (error) {
+        console.error('Could not archive and clear the legacy SOA readings.', error);
+        showToast('SOA cleanup was skipped because the local archive could not be saved.', 'danger');
+      }
+
       if (localStorage.getItem('pm_theme') === 'dark') {
         document.body.classList.add('dark-mode');
         const icon = document.getElementById('themeIcon');
