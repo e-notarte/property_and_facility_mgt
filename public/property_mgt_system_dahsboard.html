@@ -2479,11 +2479,13 @@
           <div class="form-grid-2">
             <div class="form-group">
               <label for="regMeterInitialReading">Initial / Baseline Reading</label>
-              <input type="number" step="0.001" id="regMeterInitialReading" class="form-control-neat" value="0">
+              <input type="number" step="0.00001" id="regMeterInitialReading" class="form-control-neat" value="0"
+                oninput="limitMeterReadingPrecision(this)">
             </div>
             <div class="form-group">
               <label for="regMeterLastReading">Current / Latest Reading</label>
-              <input type="number" step="0.001" id="regMeterLastReading" class="form-control-neat" value="0">
+              <input type="number" step="0.00001" id="regMeterLastReading" class="form-control-neat" value="0"
+                oninput="limitMeterReadingPrecision(this)">
             </div>
           </div>
 
@@ -3065,6 +3067,21 @@
 
     let modalMeterItems = [];
 
+    function hasMoreThanFiveDecimalPlaces(value) {
+      const [coefficient, exponentText] = String(value ?? '').toLowerCase().split('e');
+      const exponent = exponentText ? Number(exponentText) : 0;
+      const decimalPlaces = (coefficient.split('.')[1] || '').length - exponent;
+      return decimalPlaces > 5;
+    }
+
+    function limitMeterReadingPrecision(input) {
+      const value = input.value;
+      const decimalIndex = value.indexOf('.');
+      if (decimalIndex !== -1 && value.length - decimalIndex - 1 > 5) {
+        input.value = value.slice(0, decimalIndex + 6);
+      }
+    }
+
     function renderModalMeterItems() {
       const tbody = document.getElementById('mItemsTableBody');
       const badge = document.getElementById('mItemsCountBadge');
@@ -3117,14 +3134,14 @@
               </datalist>
             </td>
             <td>
-              <input type="number" step="any" min="0" class="form-control-neat" style="padding:6px 8px; height:36px; font-size:0.82rem; text-align:right; width:100%;"
+              <input type="number" step="0.00001" min="0" class="form-control-neat" style="padding:6px 8px; height:36px; font-size:0.82rem; text-align:right; width:100%;"
                 value="${item.prev_reading !== undefined ? item.prev_reading : '0'}"
-                oninput="updateModalItemField(${idx}, 'prev_reading', this.value)">
+                oninput="limitMeterReadingPrecision(this); updateModalItemField(${idx}, 'prev_reading', this.value)">
             </td>
             <td>
-              <input type="number" step="any" min="0" class="form-control-neat" style="padding:6px 8px; height:36px; font-size:0.82rem; text-align:right; width:100%;"
+              <input type="number" step="0.00001" min="0" class="form-control-neat" style="padding:6px 8px; height:36px; font-size:0.82rem; text-align:right; width:100%;"
                 value="${item.curr_reading !== undefined ? item.curr_reading : '0'}"
-                oninput="updateModalItemField(${idx}, 'curr_reading', this.value)" required>
+                oninput="limitMeterReadingPrecision(this); updateModalItemField(${idx}, 'curr_reading', this.value)" required>
             </td>
             <td style="text-align:right; font-weight:600; padding:8px 8px; vertical-align:middle; color:var(--text); font-size:0.84rem;">
               ${cons.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
@@ -3368,6 +3385,11 @@
       const validItems = modalMeterItems.filter(item => item.unit && item.unit.trim().length > 0);
       if (validItems.length === 0) {
         showToast('Please specify a valid meter unit code for your items.', 'warning');
+        return;
+      }
+      if (validItems.some(item => hasMoreThanFiveDecimalPlaces(item.prev_reading)
+        || hasMoreThanFiveDecimalPlaces(item.curr_reading))) {
+        showToast('Meter readings can have at most 5 decimal places.', 'warning');
         return;
       }
 
@@ -4162,6 +4184,10 @@
       const initialReading = document.getElementById('regMeterInitialReading').value.trim() || '0';
       const lastReading = document.getElementById('regMeterLastReading').value.trim() || initialReading;
       const description = document.getElementById('regMeterDescription').value.trim();
+      if (hasMoreThanFiveDecimalPlaces(initialReading) || hasMoreThanFiveDecimalPlaces(lastReading)) {
+        showToast('Meter readings can have at most 5 decimal places.', 'warning');
+        return;
+      }
 
       if (!origCode && meters.some(m => m.code.toLowerCase() === code.toLowerCase())) {
         alert(`Meter code "${code}" already exists in the registry. Please use a unique meter code.`);
