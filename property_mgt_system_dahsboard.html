@@ -2607,6 +2607,26 @@
     </div>
   </div>
 
+  <!-- MODAL: CONFIRM SOA DELETION -->
+  <div class="modal-overlay" id="modalDeleteSoaConfirm">
+    <div class="modal-box" style="max-width:480px;" role="dialog" aria-modal="true"
+      aria-labelledby="deleteSoaConfirmTitle">
+      <div class="modal-header" style="background:var(--danger);">
+        <h3 id="deleteSoaConfirmTitle"><i class="fa-solid fa-trash-can"></i> Delete Statement of Account</h3>
+        <button type="button" class="modal-close-btn" onclick="cancelDeleteSoa()" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" style="font-size:0.86rem; line-height:1.6;">
+        <p id="deleteSoaConfirmMessage"></p>
+        <p style="color:var(--text-muted); margin-top:8px;">This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="cancelDeleteSoa()">Cancel</button>
+        <button type="button" class="btn" style="background:var(--danger); color:white;"
+          onclick="confirmDeleteSoa()"><i class="fa-solid fa-trash-can"></i> Delete SOA</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="pmToast" class="pm-toast" role="status" aria-live="polite">
     <i id="pmToastIcon" class="fa-solid fa-circle-check"></i>
@@ -2667,6 +2687,7 @@
     let spaces = [];
     let fixedDues = [];
     let costAverages = [];
+    let pendingSoaDelete = '';
 
     window.pmCollectBusinessState = () => ({
       readings,
@@ -3047,7 +3068,25 @@
       if (!soaNo) return;
       const targetRows = readings.filter(r => r.soa_no === soaNo);
       if (targetRows.length === 0) return;
-      if (!confirm(`Delete SOA ${soaNo} and its ${targetRows.length} meter reading${targetRows.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+      pendingSoaDelete = soaNo;
+      document.getElementById('deleteSoaConfirmMessage').textContent =
+        `Delete SOA ${soaNo} and its ${targetRows.length} meter reading${targetRows.length === 1 ? '' : 's'}?`;
+      openModal('modalDeleteSoaConfirm');
+    }
+
+    function cancelDeleteSoa() {
+      pendingSoaDelete = '';
+      closeModal('modalDeleteSoaConfirm');
+    }
+
+    function confirmDeleteSoa() {
+      const soaNo = pendingSoaDelete;
+      pendingSoaDelete = '';
+      closeModal('modalDeleteSoaConfirm');
+      if (!soaNo) return;
+
+      const targetRows = readings.filter(r => r.soa_no === soaNo);
+      if (targetRows.length === 0) return;
 
       const affectedUnits = new Set(targetRows.map(r => String(r.unit || '').toLowerCase()));
       readings = readings.filter(r => r.soa_no !== soaNo);
