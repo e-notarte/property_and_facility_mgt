@@ -51,6 +51,7 @@ function getStartupOverlay() {
   if (!startupOverlay) {
     startupOverlay = document.createElement('div');
     startupOverlay.setAttribute('role', 'status');
+    startupOverlay.setAttribute('aria-label', 'Loading dashboard');
     startupOverlay.style.cssText = [
       'position:fixed',
       'inset:0',
@@ -63,6 +64,20 @@ function getStartupOverlay() {
       'font:600 16px/1.5 Arial,sans-serif',
       'text-align:center',
     ].join(';');
+    const spinner = document.createElement('span');
+    spinner.setAttribute('aria-hidden', 'true');
+    spinner.style.cssText = [
+      'width:32px',
+      'height:32px',
+      'border:3px solid #dbeafe',
+      'border-top-color:#1e355f',
+      'border-radius:50%',
+      'animation:pm-cloud-spin .8s linear infinite',
+    ].join(';');
+    const spinnerStyle = document.createElement('style');
+    spinnerStyle.textContent = '@keyframes pm-cloud-spin { to { transform: rotate(360deg); } }';
+    document.head.appendChild(spinnerStyle);
+    startupOverlay.appendChild(spinner);
     document.body.appendChild(startupOverlay);
   }
   return startupOverlay;
@@ -470,7 +485,7 @@ async function initializeCloudWorkspace() {
     return;
   }
 
-  getStartupOverlay().textContent = 'Connecting to Supabase...';
+  getStartupOverlay();
   if (!supabase) throw new Error(supabaseConfigurationError);
 
   window.pmSupabaseClient = supabase;
