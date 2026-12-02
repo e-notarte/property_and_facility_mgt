@@ -814,7 +814,6 @@
     </div>
 
     <script>
-        const authKey = 'property-management-authenticated';
         const emailKey = 'property-management-email';
         const rememberedKey = 'property-management-email-remembers';
         const cookieConsentKey = 'property-management-cookie-consent';
@@ -829,10 +828,6 @@
         const cookieBanner = document.getElementById('cookieBanner');
         const cookieDialog = document.getElementById('cookieDialogBackdrop');
         let signupMode = false;
-
-        if (sessionStorage.getItem(authKey) === 'true') {
-            window.location.replace('./property_mgt_system_dahsboard.html');
-        }
 
         const cookieConsent = localStorage.getItem(cookieConsentKey);
         window.hasOptionalCookieConsent = () => localStorage.getItem(cookieConsentKey) === 'accepted';
@@ -879,7 +874,7 @@
             document.querySelector('.btn-text').textContent = signupMode ? 'Sign Up' : 'Sign In';
         });
 
-        loginForm.addEventListener('submit', (event) => {
+        loginForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             const normalizedEmail = emailInput.value.trim().toLowerCase();
             const password = passwordInput.value;
@@ -904,15 +899,43 @@
                 return;
             }
 
-            if (rememberMeInput.checked && localStorage.getItem(cookieConsentKey) !== 'rejected') {
-                localStorage.setItem(rememberedKey, normalizedEmail);
-            } else {
-                localStorage.removeItem(rememberedKey);
+            const supabaseClient = window.pmSupabaseClient;
+            if (!supabaseClient) {
+                errorMsg.style.display = 'flex';
+                errorMsg.querySelector('span').textContent = window.pmSupabaseConfigurationError
+                    || 'Authentication is unavailable. Please contact an administrator.';
+                return;
             }
 
-            sessionStorage.setItem(authKey, 'true');
-            sessionStorage.setItem(emailKey, normalizedEmail);
-            window.location.replace('./property_mgt_system_dahsboard.html');
+            const loginButton = document.getElementById('loginBtn');
+            loginButton.disabled = true;
+            loginButton.classList.add('loading');
+            try {
+                const { error } = await supabaseClient.auth.signInWithPassword({
+                    email: normalizedEmail,
+                    password
+                });
+                if (error) {
+                    errorMsg.style.display = 'flex';
+                    errorMsg.querySelector('span').textContent = error.message;
+                    return;
+                }
+
+                if (rememberMeInput.checked && localStorage.getItem(cookieConsentKey) !== 'rejected') {
+                    localStorage.setItem(rememberedKey, normalizedEmail);
+                } else {
+                    localStorage.removeItem(rememberedKey);
+                }
+
+                sessionStorage.setItem(emailKey, normalizedEmail);
+                window.location.replace('./property_mgt_system_dahsboard.html');
+            } catch (error) {
+                errorMsg.style.display = 'flex';
+                errorMsg.querySelector('span').textContent = `Unable to sign in: ${error.message || error}`;
+            } finally {
+                loginButton.disabled = false;
+                loginButton.classList.remove('loading');
+            }
         });
     </script>
 
@@ -1022,6 +1045,7 @@
   <script>
       document.querySelector('.bg-video')?.play().catch(() => {});
   </script>
+  <script type="module" src="./src/auth.js"></script>
 </body>
 
 </html>
