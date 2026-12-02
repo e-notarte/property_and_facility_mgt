@@ -1,5 +1,4 @@
 import { defineConfig, loadEnv } from 'vite';
-import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +11,6 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react()],
     base: '/property_and_facility_mgt/',
     build: {
       rollupOptions: {
