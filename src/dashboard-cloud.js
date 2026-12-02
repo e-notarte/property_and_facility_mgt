@@ -25,9 +25,13 @@ let cloudVersion = 0;
 let saveTimer = null;
 let saveQueue = Promise.resolve();
 let writesBlocked = false;
+let saveInProgress = false;
+let deferredRemoteRecord = null;
 let lastSaveError = '';
 let startupOverlay = null;
 let cloudErrorBanner = null;
+let cloudSaveErrorMessage = '';
+let realtimeErrorMessage = '';
 
 function isApprovedEmail(email) {
   const domain = String(email || '').toLowerCase().split('@').pop();
@@ -75,7 +79,14 @@ function clearStartupOverlay() {
   startupOverlay = null;
 }
 
-function showCloudError(message) {
+function updateCloudErrorBanner() {
+  const message = [cloudSaveErrorMessage, realtimeErrorMessage].filter(Boolean).join(' ');
+  if (!message) {
+    cloudErrorBanner?.remove();
+    cloudErrorBanner = null;
+    return;
+  }
+
   if (!cloudErrorBanner) {
     cloudErrorBanner = document.createElement('div');
     cloudErrorBanner.setAttribute('role', 'alert');
@@ -99,9 +110,24 @@ function showCloudError(message) {
   cloudErrorBanner.textContent = message;
 }
 
+function showCloudError(message) {
+  cloudSaveErrorMessage = message;
+  updateCloudErrorBanner();
+}
+
 function clearCloudError() {
-  cloudErrorBanner?.remove();
-  cloudErrorBanner = null;
+  cloudSaveErrorMessage = '';
+  updateCloudErrorBanner();
+}
+
+function showRealtimeError(message) {
+  realtimeErrorMessage = message;
+  updateCloudErrorBanner();
+}
+
+function clearRealtimeError() {
+  realtimeErrorMessage = '';
+  updateCloudErrorBanner();
 }
 
 function isValidWorkspaceState(state) {
@@ -145,7 +171,7 @@ function clearWorkspaceCache(savedRevision) {
 async function fetchWorkspaceState() {
   const { data, error } = await supabase
     .from(TABLE_NAME)
-    .select('state, version')
+    .select('id, state, version')
     .eq('id', WORKSPACE_ID)
     .maybeSingle();
 
@@ -166,51 +192,159 @@ async function saveWorkspaceState() {
   }
 
   const updatedAt = new Date().toISOString();
-  if (cloudVersion === 0) {
+  saveInProgress = true;
+  try {
+    if (cloudVersion === 0) {
+      const { data, error } = await supabase
+        .from(TABLE_NAME)
+        .insert({
+          id: WORKSPACE_ID,
+          state,
+          version: 1,
+          updated_at: updatedAt,
+          updated_by: currentUser.id,
+        })
+        .select('version')
+        .single();
+
+      if (error) {
+        if (error.code === '23505') {
+          writesBlocked = true;
+          throw new Error('Another user initialized the shared workspace. Reload the page to load their data.');
+        }
+        throw new Error(`Unable to save to Supabase: ${error.message}`);
+      }
+      cloudVersion = Number(data.version);
+      clearWorkspaceCache(savedRevision);
+      return;
+    }
+
     const { data, error } = await supabase
       .from(TABLE_NAME)
-      .insert({
-        id: WORKSPACE_ID,
+      .update({
         state,
-        version: 1,
+        version: cloudVersion + 1,
         updated_at: updatedAt,
         updated_by: currentUser.id,
       })
+      .eq('id', WORKSPACE_ID)
+      .eq('version', cloudVersion)
       .select('version')
-      .single();
+      .maybeSingle();
 
-    if (error) {
-      if (error.code === '23505') {
-        writesBlocked = true;
-        throw new Error('Another user initialized the shared workspace. Reload the page to load their data.');
-      }
-      throw new Error(`Unable to save to Supabase: ${error.message}`);
+    if (error) throw new Error(`Unable to save to Supabase: ${error.message}`);
+    if (!data) {
+      writesBlocked = true;
+      throw new Error('The shared data changed in another session. Reload to sync the latest version before editing further.');
     }
     cloudVersion = Number(data.version);
     clearWorkspaceCache(savedRevision);
+  } finally {
+    saveInProgress = false;
+    if (deferredRemoteRecord) {
+      const record = deferredRemoteRecord;
+      deferredRemoteRecord = null;
+      handleRemoteWorkspaceRecord(record);
+    }
+  }
+}
+
+function applyRemoteWorkspaceRecord(record) {
+  if (!record || record.id !== WORKSPACE_ID) return;
+
+  const remoteVersion = Number(record.version);
+  if (!Number.isInteger(remoteVersion) || remoteVersion < 1) {
+    throw new Error('Supabase sent an invalid shared workspace version.');
+  }
+  if (remoteVersion <= cloudVersion) return;
+  if (!isValidWorkspaceState(record.state)) {
+    throw new Error('Supabase sent an invalid property-management data record.');
+  }
+  if (hasPendingLocalChanges()) {
+    const alreadyBlocked = writesBlocked;
+    writesBlocked = true;
+    const message = 'Shared data changed on another PC while this device has unsynced edits. Export a registry backup before reloading.';
+    showCloudError(message);
+    if (!alreadyBlocked) notify(message, 'danger');
     return;
   }
 
-  const { data, error } = await supabase
-    .from(TABLE_NAME)
-    .update({
-      state,
-      version: cloudVersion + 1,
-      updated_at: updatedAt,
-      updated_by: currentUser.id,
-    })
-    .eq('id', WORKSPACE_ID)
-    .eq('version', cloudVersion)
-    .select('version')
-    .maybeSingle();
-
-  if (error) throw new Error(`Unable to save to Supabase: ${error.message}`);
-  if (!data) {
-    writesBlocked = true;
-    throw new Error('The shared data changed in another session. Reload to sync the latest version before editing further.');
+  cacheWorkspaceState(record.state);
+  if (window.pmDashboardReady) {
+    if (typeof window.pmApplyBusinessState !== 'function') {
+      throw new Error('The dashboard could not apply the shared Supabase data.');
+    }
+    window.pmApplyBusinessState(record.state);
+    clearWorkspaceCache(Number(window.pmBusinessDataRevision) || 0);
   }
-  cloudVersion = Number(data.version);
-  clearWorkspaceCache(savedRevision);
+
+  cloudVersion = remoteVersion;
+  writesBlocked = false;
+  lastSaveError = '';
+  clearCloudError();
+  notify('Shared data updated from another PC.', 'info');
+}
+
+function handleRemoteWorkspaceRecord(record) {
+  if (saveInProgress) {
+    if (!deferredRemoteRecord || Number(record?.version) > Number(deferredRemoteRecord.version)) {
+      deferredRemoteRecord = record;
+    }
+    return;
+  }
+
+  try {
+    applyRemoteWorkspaceRecord(record);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('Unable to apply a Supabase update.', error);
+    showRealtimeError(`Live update could not be applied. ${message}`);
+  }
+}
+
+function refreshWorkspaceFromCloud() {
+  fetchWorkspaceState()
+    .then(handleRemoteWorkspaceRecord)
+    .catch((error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Unable to refresh Supabase data.', error);
+      showRealtimeError(`Unable to check for shared updates. ${message}`);
+    });
+}
+
+function subscribeToWorkspaceChanges() {
+  try {
+    supabase
+      .channel(`property-management-${WORKSPACE_ID}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: TABLE_NAME,
+        filter: `id=eq.${WORKSPACE_ID}`,
+      }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          showRealtimeError('The shared workspace row was deleted. Contact your Supabase administrator.');
+          return;
+        }
+        handleRemoteWorkspaceRecord(payload.new);
+      })
+      .subscribe((status, error) => {
+        if (status === 'SUBSCRIBED') {
+          clearRealtimeError();
+          refreshWorkspaceFromCloud();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          const detail = error?.message ? ` ${error.message}` : '';
+          showRealtimeError(`Live updates are disconnected; reload to check for newer shared data.${detail}`);
+          if (error) console.error('Supabase Realtime subscription failed.', error);
+        }
+      });
+
+    window.setInterval(refreshWorkspaceFromCloud, 30000);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('Unable to subscribe to Supabase Realtime.', error);
+    showRealtimeError(`Live updates could not be started. ${message}`);
+  }
 }
 
 function reportSaveError(error) {
@@ -318,6 +452,7 @@ async function initializeCloudWorkspace() {
     clearWorkspaceCache(Number(window.pmBusinessDataRevision) || 0);
   }
   clearStartupOverlay();
+  subscribeToWorkspaceChanges();
 }
 
 initializeCloudWorkspace().catch((error) => {
