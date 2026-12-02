@@ -960,73 +960,264 @@
     .soa-sheet {
       background: #ffffff;
       color: #0f172a;
-      padding: 22px 26px;
+      width: 100%;
+      max-width: 790px;
+      margin: 0 auto;
+      padding: 20px 24px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.8rem;
+      font: 9px/1.35 Arial, sans-serif;
     }
 
-    .soa-sheet-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 2px solid #1E355F;
-      padding-bottom: 12px;
-      margin-bottom: 14px;
+    .soa-letterhead {
+      position: relative;
+      margin-bottom: 2px;
+    }
+
+    .soa-header-art {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .soa-logo {
+      position: absolute;
+      top: 8px;
+      left: 2px;
+      width: 72px;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .soa-document-title {
+      margin: 4px 0 7px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
     }
 
     .soa-meta-grid {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
-      gap: 16px;
-      margin-bottom: 14px;
-      background: #f8fafc;
-      padding: 12px 14px;
-      border-radius: 6px;
-      border: 1px solid #e2e8f0;
+      grid-template-columns: minmax(0, 1fr) 205px;
+      gap: 12px;
+      margin-bottom: 7px;
+      padding: 0 0 7px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .soa-meta-label {
+      color: #b42318;
+      font-weight: 700;
+    }
+
+    .soa-bill-to {
+      line-height: 1.4;
+    }
+
+    .soa-meta-values > div {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 6px;
+      margin-bottom: 2px;
     }
 
     .soa-section-title {
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #1E355F;
-      margin: 12px 0 6px;
+      text-align: center;
+      color: #111827;
+      margin: 5px 0 0;
+      padding-top: 2px;
+      border-top: 1px solid #1e293b;
     }
 
     .soa-mini-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.77rem;
-      margin-bottom: 8px;
+      table-layout: fixed;
+      font-size: 0.64rem;
+      margin-bottom: 2px;
     }
 
     .soa-mini-table th,
     .soa-mini-table td {
-      border: 1px solid #cbd5e1;
-      padding: 6px 8px;
+      border-bottom: 1px solid #d5dbe4;
+      padding: 4px 5px;
     }
 
     .soa-mini-table th {
-      background: #f1f5f9;
-      color: #1E355F;
-      font-weight: 600;
+      background: #1E355F;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+      line-height: 1.2;
     }
 
-    .soa-sigs {
+    .soa-number-cell {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .soa-empty-row {
+      padding: 6px;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .soa-utility-summary {
+      margin-bottom: 5px;
+    }
+
+    .soa-tax-summary {
+      width: 170px;
+      margin-left: auto;
+      padding: 2px 6px;
+      background: #e5e5e5;
+    }
+
+    .soa-tax-summary > div,
+    .soa-total-band,
+    .soa-charge-row,
+    .soa-balance-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .soa-total-band {
+      padding: 2px 6px;
+      background: #777777;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .soa-other-heading {
+      margin: 4px 0 2px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .soa-charge-row {
+      padding: 1px 0;
+    }
+
+    .soa-other-tax {
+      width: 170px;
+      margin: 2px 0 4px auto;
+      padding: 2px 6px;
+      background: #e5e5e5;
+    }
+
+    .soa-balance-row {
+      padding: 2px 6px;
+      background: #d1d1d1;
+      font-weight: 700;
+    }
+
+    .soa-balance-row.total {
+      background: #1E355F;
+      color: #ffffff;
+    }
+
+    .soa-balance-row.due-date {
+      background: #FCAE16;
+      color: #111827;
+    }
+
+    .soa-payment-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px solid #64748b;
+      border-radius: 15px;
+      font-size: 0.65rem;
+    }
+
+    .soa-payment-box ol {
+      margin: 3px 0 0 17px;
+      padding: 0;
+    }
+
+    .soa-bank-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      column-gap: 24px;
-      row-gap: 48px;
-      margin-top: 48px;
-      margin-bottom: 12px;
-      font-size: 0.74rem;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 20px;
+      margin: 3px 0 5px;
     }
 
-    .soa-sig-box {
-      border-top: 1px solid #64748b;
-      padding-top: 6px;
+    .soa-approval-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 22px;
+      row-gap: 14px;
+      margin-top: 12px;
+      font-size: 0.63rem;
+    }
+
+    .soa-approval-item {
+      min-width: 0;
+    }
+
+    .soa-approval-label {
+      min-height: 11px;
+    }
+
+    .soa-signature-line {
+      height: 15px;
+      margin-bottom: 2px;
+      border-bottom: 1px solid #64748b;
+    }
+
+    .soa-footer-contact {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      line-height: 1.4;
+      font-size: 0.62rem;
+    }
+
+    .soa-footer-contact-text {
+      min-width: 0;
+    }
+
+    .soa-footer-qr {
+      flex: 0 0 92px;
+      text-align: center;
+      font-size: 0.48rem;
+      line-height: 1.2;
+    }
+
+    .soa-footer-qr img {
+      display: block;
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 2px;
+      image-rendering: pixelated;
+    }
+
+    .soa-footer-art {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 7px;
+    }
+
+    @media (max-width: 640px) {
+      .soa-sheet {
+        padding: 14px;
+      }
+
+      .soa-meta-grid {
+        grid-template-columns: minmax(0, 1fr) 180px;
+      }
+
+      .soa-approval-grid {
+        column-gap: 12px;
+      }
     }
 
     @media (max-width: 960px) {
@@ -1297,8 +1488,24 @@
     }
 
     @media print {
+      @page {
+        size: A4 portrait;
+        margin: 9mm;
+      }
+
+      html,
+      body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+
       body * {
         visibility: hidden;
+      }
+
+      body > *:not(#modalSoaSlip) {
+        display: none !important;
       }
 
       #modalSoaSlip,
@@ -1307,14 +1514,60 @@
       }
 
       #modalSoaSlip {
-        position: absolute;
+        position: absolute !important;
         inset: 0;
+        display: block !important;
+        width: 100%;
         background: #ffffff;
         padding: 0;
+        overflow: visible !important;
+      }
+
+      #modalSoaSlip .modal-box {
+        width: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        margin: 0;
+        overflow: visible !important;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        transform: none;
+      }
+
+      #modalSoaSlip .modal-body,
+      #soaSlipContainer {
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+
+      #soaSlipContainer .soa-sheet {
+        width: 100%;
+        max-width: none;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .soa-mini-table thead {
+        display: table-header-group;
+      }
+
+      .soa-mini-table tr,
+      .soa-payment-box,
+      .soa-approval-item {
+        break-inside: avoid;
       }
 
       .no-print {
         display: none !important;
+      }
+
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
     }
   </style>
@@ -3229,122 +3482,202 @@
     }
 
     function openSoaSlip(soaNo) {
-      const soa = buildGroupedSoas(readings).find(s => s.soa_no === soaNo);
+      const groupedSoas = buildGroupedSoas(readings);
+      const soa = groupedSoas.find(s => s.soa_no === soaNo);
       if (!soa) return;
       const co = companyDirectory[soa.company] || { name: soa.company, address: '136 R-II Building, Malakas Street, Diliman Quezon City 1100' };
       const powerRows = soa.rows.filter(r => (r.category || '').toLowerCase() === 'power');
       const waterRows = soa.rows.filter(r => (r.category || '').toLowerCase() === 'water');
+      const currentSoaDate = tryToIsoDate(soa.soa_date);
+      const outstandingBalance = currentSoaDate
+        ? groupedSoas.reduce((total, previousSoa) => {
+          const previousDate = tryToIsoDate(previousSoa.soa_date);
+          if (previousSoa.company !== soa.company || previousSoa.soa_no === soa.soa_no
+            || previousSoa.payment_status === 'Paid' || !previousDate || previousDate >= currentSoaDate) {
+            return total;
+          }
+          return total + previousSoa.net_total;
+        }, 0)
+        : 0;
+      const currentDue = Number(soa.net_total) || 0;
+      const totalAmountDue = currentDue + outstandingBalance;
+      const formatLongDate = value => {
+        const parts = parseCalendarDateParts(value);
+        if (!parts) return formatDisplayDate(value);
+        return new Intl.DateTimeFormat('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+          timeZone: 'UTC'
+        }).format(new Date(Date.UTC(parts.year, parts.month - 1, parts.day)));
+      };
+      const formatLongPeriod = value => {
+        const match = String(value || '').trim().match(/^([A-Za-z]{3})\s+(\d{4})$/);
+        if (!match) return String(value || '—');
+        const monthIndex = DATE_MONTH_ABBR.findIndex(month => month.toLowerCase() === match[1].toLowerCase());
+        if (monthIndex < 0) return String(value);
+        const month = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' })
+          .format(new Date(Date.UTC(Number(match[2]), monthIndex, 1)));
+        return `${month}, ${match[2]}`;
+      };
 
       const renderSubRows = (arr, categoryName, unitLabel) => {
         if (arr.length === 0) {
-          return `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:10px;">No ${escapeHtml(categoryName.toLowerCase())} meter entries</td></tr>`;
+          return `<tr><td class="soa-empty-row" colspan="6">No ${escapeHtml(categoryName.toLowerCase())} meter entries for this period.</td></tr>`;
         }
-        const totalCons = arr.reduce((sum, r) => sum + (Number(r.consumption) || 0), 0);
-        const totalAmt = arr.reduce((sum, r) => sum + (Number(r.amount_due) || 0), 0);
-        const totalVat = (totalAmt / 1.12) * 0.12;
-        const totalEwt = (totalAmt / 1.12) * 0.02;
-        const categoryTotalLessEwt = totalAmt - totalEwt;
-
-        const rowsHtml = arr.map(r => `
+        return arr.map(r => `
           <tr>
             <td>${escapeHtml(r.unit)}</td>
-            <td style="text-align:right;">${escapeHtml(r.prev_reading || '—')}</td>
-            <td style="text-align:right;">${escapeHtml(r.curr_reading || '—')}</td>
-            <td style="text-align:right;">${Number(r.consumption || 0).toLocaleString()}</td>
-            <td style="text-align:right;">₱ ${Number(r.rate || 0).toFixed(2)}</td>
-            <td style="text-align:right;"><strong>${formatCurrency(r.amount_due)}</strong></td>
+            <td class="soa-number-cell">${escapeHtml(r.prev_reading || '—')}</td>
+            <td class="soa-number-cell">${escapeHtml(r.curr_reading || '—')}</td>
+            <td class="soa-number-cell">${Number(r.consumption || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
+            <td class="soa-number-cell">${formatCurrency(r.rate)}</td>
+            <td class="soa-number-cell"><strong>${formatCurrency(r.amount_due)}</strong></td>
           </tr>
         `).join('');
+      };
 
-        const vatAndEwtRows = `
-          <tr style="border-top:1px solid #cbd5e1; color:#475569; font-size:0.75rem;">
-            <td colspan="5" style="text-align:right;">12% VAT (Included)</td>
-            <td style="text-align:right;">${formatCurrency(totalVat)}</td>
-          </tr>
-          <tr style="color:#475569; font-size:0.75rem;">
-            <td colspan="5" style="text-align:right;">Less: 2% EWT</td>
-            <td style="text-align:right;">(${formatCurrency(totalEwt)})</td>
-          </tr>
+      const renderUtilitySummary = rows => {
+        const amount = rows.reduce((total, row) => total + (Number(row.amount_due) || 0), 0);
+        const vat = (amount / 1.12) * 0.12;
+        const ewt = (amount / 1.12) * 0.02;
+        return `
+          <div class="soa-tax-summary">
+            <div><span>12% VAT</span><strong>${formatCurrency(vat)}</strong></div>
+            <div><span>2% EWT</span><strong>(${formatCurrency(ewt)})</strong></div>
+          </div>
+          <div class="soa-total-band"><span>TOTAL:</span><strong>${formatCurrency(amount - ewt)}</strong></div>
         `;
-
-        const totalRowHtml = `
-          <tr style="background:#f8fafc; font-weight:700; border-top:1px solid #cbd5e1;">
-            <td colspan="3">TOTAL ${escapeHtml(categoryName.toUpperCase())}</td>
-            <td style="text-align:right;">${totalCons.toLocaleString()}</td>
-            <td style="text-align:center; font-size:0.73rem; color:#64748b;">${escapeHtml(unitLabel)}</td>
-            <td style="text-align:right;"><strong style="color:#1E355F;">${formatCurrency(categoryTotalLessEwt)}</strong></td>
-          </tr>
-        `;
-        return rowsHtml + vatAndEwtRows + totalRowHtml;
       };
 
       document.getElementById('soaSlipContainer').innerHTML = `
         <div class="soa-sheet">
-          <div class="soa-sheet-top">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <img src="./RII_Logo.png" alt="R-II Builders" style="height:40px;" onerror="this.style.display='none'">
-              <div>
-                <div style="font-weight:700; font-size:1rem; color:#1E355F;">R-II BUILDERS, INC.</div>
-                <div style="font-size:0.74rem; color:#475569;">136 R-II Building, Malakas Street, Diliman Quezon City</div>
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-weight:700; font-size:1.05rem; color:#1E355F;">STATEMENT OF ACCOUNT</div>
-              <div style="font-family:monospace; font-weight:700; color:#b45309;">${escapeHtml(soa.soa_no)}</div>
-            </div>
+          <div class="soa-letterhead">
+            <img class="soa-header-art" src="./header.png" alt="">
+            <img class="soa-logo" src="./RII_Logo.png" alt="R-II Builders" onerror="this.style.display='none'">
           </div>
+          <h1 class="soa-document-title">STATEMENT OF ACCOUNT</h1>
 
           <div class="soa-meta-grid">
-            <div>
-              <div style="font-size:0.72rem; color:#f59e0b; text-transform:uppercase; font-weight:600;">Bill To</div>
-              <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(co.name)}</div>
-              <div style="font-size:0.76rem; color:#475569;">${escapeHtml(co.address)}</div>
+            <div class="soa-bill-to">
+              <div class="soa-meta-label">Bill to</div>
+              <strong>${escapeHtml(co.name)}</strong>
+              <div>${escapeHtml(co.address)}</div>
             </div>
-            <div style="font-size:0.78rem;">
-              <div><strong>SOA Date:</strong> ${escapeHtml(formatDisplayDate(soa.soa_date))}</div>
-              <div><strong>Billing Period:</strong> ${escapeHtml(soa.bill_period)}</div>
-              <div><strong>Due Date:</strong> ${escapeHtml(formatDisplayDate(soa.due_date))}</div>
+            <div class="soa-meta-values">
+              <div><span class="soa-meta-label">SOA No.:</span><strong>${escapeHtml(soa.soa_no)}</strong></div>
+              <div><span class="soa-meta-label">SOA Date:</span><strong>${escapeHtml(formatLongDate(soa.soa_date))}</strong></div>
+              <div><span class="soa-meta-label">Billing Period:</span><strong>${escapeHtml(formatLongPeriod(soa.bill_period))}</strong></div>
             </div>
           </div>
 
           <div class="soa-section-title">Power</div>
           <table class="soa-mini-table">
             <thead>
-              <tr><th>Unit</th><th>Previous</th><th>Current</th><th>Consumption</th><th>Rate / kWh</th><th>Amount Due</th></tr>
+              <tr>
+                <th rowspan="2" style="width:23%;">Unit</th>
+                <th colspan="2">Meter Reading</th>
+                <th rowspan="2" style="width:15%;">Total<br>Consumption</th>
+                <th rowspan="2" style="width:15%;">Rate per<br>kWh</th>
+                <th rowspan="2" style="width:20%;">Amount Due</th>
+              </tr>
+              <tr><th style="width:12%;">Previous</th><th style="width:12%;">Current</th></tr>
             </thead>
-            <tbody>${renderSubRows(powerRows, 'Power', 'kWh')}</tbody>
+            <tbody>${renderSubRows(powerRows, 'Power')}</tbody>
           </table>
+          <div class="soa-utility-summary">${renderUtilitySummary(powerRows)}</div>
 
           <div class="soa-section-title">Water</div>
           <table class="soa-mini-table">
             <thead>
-              <tr><th>Unit</th><th>Previous</th><th>Current</th><th>Consumption</th><th>Rate / cu.m</th><th>Amount Due</th></tr>
-            </thead>
-            <tbody>${renderSubRows(waterRows, 'Water', 'cu.m')}</tbody>
-          </table>
-
-          <div class="soa-section-title">Other Charges &amp; Summary</div>
-          <table class="soa-mini-table">
-            <tbody>
-              <tr><td>Admin Fee (10% inc. of VAT)</td><td style="text-align:right; width:160px;">${formatCurrency(soa.admin_fee_total)}</td></tr>
-              <tr><td>System Loss</td><td style="text-align:right;">${formatCurrency(soa.sys_loss_total)}</td></tr>
-              <tr><td>12% VAT (Included)</td><td style="text-align:right;">${formatCurrency(soa.vat_total)}</td></tr>
-              <tr><td>Less: 2% EWT</td><td style="text-align:right;">(${formatCurrency(soa.ewt_total)})</td></tr>
-              <tr style="background:#f8fafc; font-weight:700; font-size:0.86rem; color:#f59e0b;">
-                <td>TOTAL AMOUNT DUE</td>
-                <td style="text-align:right;">${formatCurrency(soa.net_total)}</td>
+              <tr>
+                <th rowspan="2" style="width:23%;">Unit</th>
+                <th colspan="2">Meter Reading</th>
+                <th rowspan="2" style="width:15%;">Total<br>Consumption</th>
+                <th rowspan="2" style="width:15%;">Rate per<br>cu.m</th>
+                <th rowspan="2" style="width:20%;">Amount Due</th>
               </tr>
-            </tbody>
+              <tr><th style="width:12%;">Previous</th><th style="width:12%;">Current</th></tr>
+            </thead>
+            <tbody>${renderSubRows(waterRows, 'Water')}</tbody>
           </table>
+          <div class="soa-utility-summary">${renderUtilitySummary(waterRows)}</div>
 
-          <div class="soa-sigs">
-            <div class="soa-sig-box"><strong>Michael N. Antiquin</strong><div>Building Maintenance</div></div>
-            <div class="soa-sig-box"><strong>Clarisa P. Lasam</strong><div>Admin Supervisor</div></div>
-            <div class="soa-sig-box"><strong>Xyza Maxine D. Balassu</strong><div>Accounting Manager</div></div>
-            <div class="soa-sig-box"><strong>Ruth Ginah A. Makawili</strong><div>HRAD Manager</div></div>
-            <div class="soa-sig-box"><strong>Engr. Carlos B. Carlos</strong><div>President &amp; COO</div></div>
-            <div class="soa-sig-box"><strong style="color: #c58b02;">Received By</strong><div>Signature / Date</div></div>
+          <h2 class="soa-other-heading">Other Charges for This Period</h2>
+          <div class="soa-charge-row"><span>Admin Fee 10% (inc. of VAT)</span><strong>${formatCurrency(soa.admin_fee_total)}</strong></div>
+          <div class="soa-charge-row"><span>System Loss</span><strong>${formatCurrency(soa.sys_loss_total)}</strong></div>
+          <div class="soa-other-tax">
+            <div class="soa-charge-row"><span>12% VAT</span><strong>${formatCurrency(soa.vat_total)}</strong></div>
+            <div class="soa-charge-row"><span>2% EWT</span><strong>(${formatCurrency(soa.ewt_total)})</strong></div>
           </div>
+
+          <div class="soa-balance-summary">
+            <div class="soa-balance-row"><span>Current Due:</span><strong>${formatCurrency(currentDue)}</strong></div>
+            <div class="soa-balance-row"><span>Outstanding Balance:</span><strong>${formatCurrency(outstandingBalance)}</strong></div>
+            <div class="soa-balance-row total"><span>Total Amount Due:</span><strong>${formatCurrency(totalAmountDue)}</strong></div>
+            <div class="soa-balance-row due-date"><span>Due Date:</span><strong>${escapeHtml(formatLongDate(soa.due_date))}</strong></div>
+          </div>
+
+          <section class="soa-payment-box">
+            <strong>Payment Instruction:</strong>
+            <ol>
+              <li>Please make check and over-the-counter transactions payable to:
+                <div class="soa-bank-grid">
+                  <div><strong>BDO - Diliman</strong><br>Account Name: R-II BUILDERS, INC.<br>Account Number: 0036-4006-4555</div>
+                  <div><strong>Equicom Savings Bank - Diliman</strong><br>Account Name: R-II BUILDERS, INC.<br>Account #: 2000-134-336</div>
+                </div>
+              </li>
+              <li>Please send your proof of payment to this email:<br>
+                Email: clarisa.lasam@riibuilders.com.ph<br>Mobile/ Viber: +63 917 810 3225
+              </li>
+            </ol>
+          </section>
+
+          <div class="soa-approval-grid">
+            <div class="soa-approval-item">
+              <div class="soa-approval-label">Prepared by:</div>
+              <div class="soa-signature-line"></div>
+              <strong>Michael N. Antiquin</strong><br>Building Maintenance<br>Date: __________________
+            </div>
+            <div class="soa-approval-item">
+              <div class="soa-approval-label">Reviewed by:</div>
+              <div class="soa-signature-line"></div>
+              <strong>Clarisa P. Lasam</strong><br>Admin Supervisor<br>Date: __________________
+            </div>
+            <div class="soa-approval-item">
+              <div class="soa-approval-label">Check &amp; Verified by:</div>
+              <div class="soa-signature-line"></div>
+              <strong>Xyza Maxine D. Balassu</strong><br>Accounting Manager<br>Date: __________________
+            </div>
+            <div class="soa-approval-item">
+              <div class="soa-approval-label">Certified by:</div>
+              <div class="soa-signature-line"></div>
+              <strong>Ruth Ginah A. Makawili</strong><br>HRAD Manager<br>Date: __________________
+            </div>
+            <div class="soa-approval-item">
+              <div class="soa-approval-label">Noted by:</div>
+              <div class="soa-signature-line"></div>
+              <strong>Engr. Carlos B. Carlos</strong><br>President &amp; COO<br>Date: __________________
+            </div>
+            <div class="soa-approval-item">
+              <div class="soa-approval-label">Received by:</div>
+              <div class="soa-signature-line"></div>
+              Signature / Printed Name<br>Date: __________________<br>Time: __________________
+            </div>
+          </div>
+          <div class="soa-footer-contact">
+            <div class="soa-footer-contact-text">
+              <div>If there are any queries or verification with regards to this, please do not hesitate to contact us.</div>
+              <div>Phone Number: 8925-3301</div>
+              <div>Local Number: 214 or 215</div>
+              <div>Email: <a href="mailto:maintenance@riibuilders.com.ph">maintenance@riibuilders.com.ph</a></div>
+            </div>
+            <div class="soa-footer-qr">
+              <img src="./public/soa-assistance-qr.png" alt="QR code for administrative requests and building assistance">
+              <strong>SCAN ME!</strong><br>For Administrative Request &amp; Building Assistance
+            </div>
+          </div>
+          <img class="soa-footer-art" src="./bottom.png" alt="">
         </div>
       `;
       openModal('modalSoaSlip');
