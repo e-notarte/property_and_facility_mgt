@@ -6,6 +6,25 @@ create table if not exists public.property_management_state (
   updated_by uuid references auth.users (id) on delete set null
 );
 
+do $$
+begin
+  if exists (
+    select 1
+    from pg_publication
+    where pubname = 'supabase_realtime'
+  ) and not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'property_management_state'
+  ) then
+    alter publication supabase_realtime
+      add table public.property_management_state;
+  end if;
+end
+$$;
+
 alter table public.property_management_state enable row level security;
 
 grant select, insert, update
