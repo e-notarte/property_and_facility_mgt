@@ -1675,6 +1675,14 @@
               </div>
             </a>
           </li>
+          <li class="nav-item" data-view="view-recycle-bin">
+            <a href="javascript:void(0)" onclick="switchView('view-recycle-bin', this)">
+              <div class="nav-label-wrap">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>Recycle Bin</span>
+              </div>
+            </a>
+          </li>
         </ul>
       </div>
 
@@ -2313,6 +2321,42 @@
           </div>
         </div>
       </section>
+
+      <section id="view-recycle-bin" class="view-section">
+        <div class="view-header">
+          <div class="view-title-group">
+            <h2><i class="fa-solid fa-trash-can" style="color:var(--accent);"></i> Recycle Bin</h2>
+            <p>Restore or permanently remove deleted statements, meters, and tenants. Changes sync to the shared Supabase workspace.</p>
+          </div>
+          <div class="view-action-group">
+            <button type="button" class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;"
+              onclick="emptyRecycleBin()">
+              <i class="fa-solid fa-trash"></i> Empty Recycle Bin
+            </button>
+          </div>
+        </div>
+        <div class="data-card">
+          <div class="data-card-body">
+            <div class="toolbar-bar">
+              <span class="summary-pill" id="recycleBinCount">0 deleted records</span>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Deleted</th>
+                    <th>Record Type</th>
+                    <th>Record</th>
+                    <th>Deleted By</th>
+                    <th style="text-align:center;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="recycleBinTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -2600,7 +2644,7 @@
         <p><strong>Are you sure you want to restore original seed data?</strong></p>
         <p style="color:var(--text-muted); margin-top:8px;">This will restore all Statement of Account records, meter
           readings, company registers, and tariff defaults back to the official <em>Statement of Account.xlsx</em>
-          baseline. Any newly recorded meter readings in this session will be reset.</p>
+          baseline. Any newly recorded meter readings in this session and Recycle Bin entries will be cleared.</p>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="closeModal('modalResetConfirm')">Cancel</button>
@@ -2615,17 +2659,17 @@
     <div class="modal-box" style="max-width:480px;" role="dialog" aria-modal="true"
       aria-labelledby="deleteSoaConfirmTitle">
       <div class="modal-header" style="background:var(--danger);">
-        <h3 id="deleteSoaConfirmTitle"><i class="fa-solid fa-trash-can"></i> Delete Statement of Account</h3>
+        <h3 id="deleteSoaConfirmTitle"><i class="fa-solid fa-trash-can"></i> Move Statement of Account to Recycle Bin</h3>
         <button type="button" class="modal-close-btn" onclick="cancelDeleteSoa()" aria-label="Close">&times;</button>
       </div>
       <div class="modal-body" style="font-size:0.86rem; line-height:1.6;">
         <p id="deleteSoaConfirmMessage"></p>
-        <p style="color:var(--text-muted); margin-top:8px;">This action cannot be undone.</p>
+        <p style="color:var(--text-muted); margin-top:8px;">The SOA and readings can be restored from the Recycle Bin.</p>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="cancelDeleteSoa()">Cancel</button>
         <button type="button" class="btn" style="background:var(--danger); color:white;"
-          onclick="confirmDeleteSoa()"><i class="fa-solid fa-trash-can"></i> Delete SOA</button>
+          onclick="confirmDeleteSoa()"><i class="fa-solid fa-trash-can"></i> Move to Recycle Bin</button>
       </div>
     </div>
   </div>
@@ -2646,6 +2690,7 @@
     const PM_METERS_STORAGE_KEY = 'pm_soa_meters_v1';
     const PM_TARIFFS_STORAGE_KEY = 'pm_soa_tariffs_v1';
     const PM_SPACES_STORAGE_KEY = 'pm_soa_spaces_v1';
+    const PM_RECYCLE_BIN_STORAGE_KEY = 'pm_soa_recycle_bin_v1';
     const PM_CLOUD_PENDING_STORAGE_KEY = 'pm_soa_cloud_sync_pending_v1';
     const PM_SOA_ARCHIVE_STORAGE_KEY = 'pm_soa_readings_archive_v1';
     const PM_SOA_CLEANUP_MIGRATION_KEY = 'pm_soa_cleanup_migration_v1';
@@ -2683,6 +2728,7 @@
       localStorage.setItem(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
       localStorage.setItem(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
       localStorage.setItem(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
+      localStorage.setItem(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
       localStorage.setItem(PM_CLOUD_PENDING_STORAGE_KEY, 'true');
       window.pmBusinessDataRevision = ++pmBusinessDataRevision;
       window.queuePropertyManagementCloudSave?.();
@@ -2714,6 +2760,7 @@
       last_updated: '2026-11-12'
     };
     let spaces = [];
+    let recycleBin = [];
     let fixedDues = [];
     let costAverages = [];
     let pendingSoaDelete = '';
@@ -2723,7 +2770,8 @@
       companies: companyDirectory,
       meters,
       tariffs,
-      spaces
+      spaces,
+      recycleBin
     });
 
     window.pmApplyBusinessState = (state) => {
@@ -2732,10 +2780,12 @@
       meters = state.meters;
       tariffs = state.tariffs;
       spaces = state.spaces;
+      recycleBin = Array.isArray(state.recycleBin) ? state.recycleBin : [];
       renderSoaTable();
       renderReadingsTable();
       renderSharedDuesTables();
       renderDataRegistry();
+      renderRecycleBin();
     };
 
     function formatCurrency(val) {
@@ -2945,6 +2995,8 @@
       document.getElementById('pmSidebar')?.classList.remove('open');
       if (viewId === 'view-data-registry') {
         renderDataRegistry();
+      } else if (viewId === 'view-recycle-bin') {
+        renderRecycleBin();
       }
     }
 
@@ -3108,7 +3160,7 @@
       if (targetRows.length === 0) return;
       pendingSoaDelete = soaNo;
       document.getElementById('deleteSoaConfirmMessage').textContent =
-        `Delete SOA ${soaNo} and its ${targetRows.length} meter reading${targetRows.length === 1 ? '' : 's'}?`;
+        `Move SOA ${soaNo} and its ${targetRows.length} meter reading${targetRows.length === 1 ? '' : 's'} to the Recycle Bin?`;
       openModal('modalDeleteSoaConfirm');
     }
 
@@ -3126,9 +3178,32 @@
       const targetRows = readings.filter(r => r.soa_no === soaNo);
       if (targetRows.length === 0) return;
 
-      const affectedUnits = new Set(targetRows.map(r => String(r.unit || '').toLowerCase()));
+      addRecycleBinEntry('soa', soaNo, targetRows);
+      const affectedUnits = targetRows.map(r => r.unit);
       readings = readings.filter(r => r.soa_no !== soaNo);
+      recalculateMeterReadings(affectedUnits);
 
+      persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
+      renderSoaTable();
+      renderReadingsTable();
+      renderDataRegistry();
+      renderRecycleBin();
+      showToast(`SOA ${soaNo} and its meter readings were moved to the Recycle Bin.`, 'warning');
+    }
+
+    function addRecycleBinEntry(entityType, label, data) {
+      recycleBin.unshift({
+        id: `rb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+        entity_type: entityType,
+        label: String(label),
+        data: JSON.parse(JSON.stringify(data)),
+        deleted_at: new Date().toISOString(),
+        deleted_by: window.pmUserEmail || sessionStorage.getItem('property-management-email') || 'Property Admin'
+      });
+    }
+
+    function recalculateMeterReadings(units) {
+      const affectedUnits = new Set((units || []).map(unit => String(unit || '').toLowerCase()).filter(Boolean));
       affectedUnits.forEach(unitCode => {
         const meter = meters.find(m => String(m.code || '').toLowerCase() === unitCode);
         if (!meter) return;
@@ -3142,13 +3217,107 @@
         meter.total_consumption = remainingReadings.reduce((total, reading) => total + (Number(reading.consumption) || 0), 0);
         meter.readings_count = remainingReadings.length;
       });
+    }
 
-      persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
-      persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+    function renderRecycleBin() {
+      const tbody = document.getElementById('recycleBinTableBody');
+      if (!tbody) return;
+      const count = document.getElementById('recycleBinCount');
+      if (count) count.textContent = `${recycleBin.length} deleted record${recycleBin.length === 1 ? '' : 's'}`;
+      if (recycleBin.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Recycle Bin is empty.</td></tr>';
+        return;
+      }
+
+      const typeLabels = {
+        soa: 'Statement of Account',
+        meter: 'Meter',
+        tenant: 'Tenant'
+      };
+      tbody.innerHTML = recycleBin.map(item => {
+        const deletedAt = Date.parse(item.deleted_at || '');
+        const deletedDate = Number.isFinite(deletedAt) ? new Date(deletedAt).toLocaleString() : 'Unknown';
+        const typeLabel = typeLabels[item.entity_type] || 'Record';
+        return `
+          <tr>
+            <td>${escapeHtml(deletedDate)}</td>
+            <td>${escapeHtml(typeLabel)}</td>
+            <td><strong>${escapeHtml(item.label || 'Unnamed record')}</strong></td>
+            <td>${escapeHtml(item.deleted_by || '—')}</td>
+            <td style="text-align:center; white-space:nowrap;">
+              <button type="button" class="action-btn-sm" onclick="restoreRecycleBinItem('${escapeHtml(item.id)}')" title="Restore this record">
+                <i class="fa-solid fa-rotate-left"></i> Restore
+              </button>
+              <button type="button" class="action-btn-sm danger" onclick="deleteRecycleBinItem('${escapeHtml(item.id)}')" title="Permanently delete this record">
+                <i class="fa-solid fa-trash-can"></i> Delete
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function restoreRecycleBinItem(id) {
+      const index = recycleBin.findIndex(item => item.id === id);
+      if (index < 0) return;
+      const item = recycleBin[index];
+
+      if (item.entity_type === 'soa' && Array.isArray(item.data)) {
+        const soaNo = String(item.data[0]?.soa_no || item.label || '');
+        if (readings.some(reading => reading.soa_no === soaNo)) {
+          showToast(`SOA ${soaNo} already exists and cannot be restored twice.`, 'warning');
+          return;
+        }
+        readings = readings.concat(item.data);
+        recalculateMeterReadings(item.data.map(reading => reading.unit));
+      } else if (item.entity_type === 'meter' && item.data?.code) {
+        if (meters.some(meter => meter.code === item.data.code)) {
+          showToast(`Meter ${item.data.code} already exists and cannot be restored twice.`, 'warning');
+          return;
+        }
+        meters.unshift(item.data);
+      } else if (item.entity_type === 'tenant' && item.data?.code) {
+        if (companyDirectory[item.data.code]) {
+          showToast(`Tenant ${item.data.code} already exists and cannot be restored twice.`, 'warning');
+          return;
+        }
+        companyDirectory[item.data.code] = item.data;
+      } else {
+        showToast('This recycle-bin record cannot be restored.', 'danger');
+        return;
+      }
+
+      recycleBin.splice(index, 1);
+      persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
       renderSoaTable();
       renderReadingsTable();
+      renderSharedDuesTables();
       renderDataRegistry();
-      showToast(`SOA ${soaNo} and its meter readings were deleted.`, 'warning');
+      renderRecycleBin();
+      showToast(`${item.label} restored successfully.`, 'success');
+    }
+
+    function deleteRecycleBinItem(id) {
+      const index = recycleBin.findIndex(item => item.id === id);
+      if (index < 0) return;
+      const item = recycleBin[index];
+      if (!confirm(`Permanently delete "${item.label}"? This cannot be undone.`)) return;
+      recycleBin.splice(index, 1);
+      persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
+      renderRecycleBin();
+      showToast(`${item.label} was permanently deleted.`, 'warning');
+    }
+
+    function emptyRecycleBin() {
+      if (recycleBin.length === 0) {
+        showToast('Recycle Bin is already empty.', 'info');
+        return;
+      }
+      if (!confirm(`Permanently delete all ${recycleBin.length} recycle-bin records? This cannot be undone.`)) return;
+      recycleBin = [];
+      persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
+      renderRecycleBin();
+      showToast('Recycle Bin emptied.', 'warning');
     }
 
     function toggleSoaPaymentStatus(soaNo) {
@@ -4464,11 +4633,14 @@
     }
 
     function deleteMeter(code) {
-      if (!confirm(`Are you sure you want to delete meter "${code}" from the registry?`)) return;
+      const meter = meters.find(item => item.code === code);
+      if (!meter || !confirm(`Move meter "${code}" to the Recycle Bin?`)) return;
+      addRecycleBinEntry('meter', code, meter);
       meters = meters.filter(m => m.code !== code);
-      persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
+      persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
       renderDataRegistry();
-      showToast(`Meter "${code}" removed from registry.`, 'warning');
+      renderRecycleBin();
+      showToast(`Meter "${code}" moved to the Recycle Bin.`, 'warning');
     }
 
     function quickLogReadingForMeter(code) {
@@ -4555,18 +4727,22 @@
     }
 
     function deleteTenant(code) {
-      const name = companyDirectory[code]?.name || code;
+      const tenant = companyDirectory[code];
+      if (!tenant) return;
+      const name = tenant.name || code;
       const assigned = meters.filter(m => m.company === code).length;
       if (assigned > 0) {
-        if (!confirm(`Warning: Company "${name}" has ${assigned} assigned meters. Are you sure you want to remove this tenant from the registry?`)) return;
+        if (!confirm(`Company "${name}" has ${assigned} assigned meters. Move the tenant to the Recycle Bin? The meters will remain registered.`)) return;
       } else {
-        if (!confirm(`Are you sure you want to delete "${name}" from the registry?`)) return;
+        if (!confirm(`Move "${name}" to the Recycle Bin?`)) return;
       }
 
+      addRecycleBinEntry('tenant', name, tenant);
       delete companyDirectory[code];
-      persistPmData(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
+      persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
       renderDataRegistry();
-      showToast(`Company "${name}" removed from registry.`, 'warning');
+      renderRecycleBin();
+      showToast(`Company "${name}" moved to the Recycle Bin.`, 'warning');
     }
 
     function exportRegistryJSON() {
@@ -4579,6 +4755,7 @@
         tariffs: tariffs,
         spaces: spaces,
         readings: readings,
+        recycle_bin: recycleBin,
         archived_readings: archivedReadings,
         fixed_dues: fixedDues,
         cost_averages: costAverages
@@ -4625,10 +4802,15 @@
             readings = data.readings;
             persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
           }
+          if (Array.isArray(data.recycle_bin)) {
+            recycleBin = data.recycle_bin;
+            persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
+          }
 
           renderDataRegistry();
           renderSoaTable();
           renderReadingsTable();
+          renderRecycleBin();
           showToast('Data Registry successfully restored from JSON backup!', 'success');
         } catch (err) {
           alert('Failed to parse backup file: ' + err.message);
@@ -4657,6 +4839,7 @@
       removePmData(PM_METERS_STORAGE_KEY);
       removePmData(PM_TARIFFS_STORAGE_KEY);
       removePmData(PM_SPACES_STORAGE_KEY);
+      removePmData(PM_RECYCLE_BIN_STORAGE_KEY);
 
       const seed = window.soaBillingSeedData || {};
       readings = Array.isArray(seed.readings) ? JSON.parse(JSON.stringify(seed.readings)) : [];
@@ -4687,18 +4870,21 @@
         last_updated: tryToIsoDate(formatTodayDisplayDate())
       };
       spaces = JSON.parse(JSON.stringify(DEFAULT_SPACES));
+      recycleBin = [];
 
       persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
       persistPmData(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
       persistPmData(PM_METERS_STORAGE_KEY, JSON.stringify(meters));
       persistPmData(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
       persistPmData(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
+      persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
 
       closeModal('modalResetConfirm');
       renderSoaTable();
       renderReadingsTable();
       renderSharedDuesTables();
       renderDataRegistry();
+      renderRecycleBin();
       showToast('Database reset to original seed state successfully.', 'info');
     }
 
@@ -4790,12 +4976,20 @@
         spaces = JSON.parse(JSON.stringify(DEFAULT_SPACES));
       }
 
+      try {
+        const storedRecycleBin = JSON.parse(localStorage.getItem(PM_RECYCLE_BIN_STORAGE_KEY) || 'null');
+        recycleBin = Array.isArray(storedRecycleBin) ? storedRecycleBin : [];
+      } catch (e) {
+        recycleBin = [];
+      }
+
       initFormattedDateInputs();
       syncCompanyFilterDropdowns();
       renderSoaTable();
       renderReadingsTable();
       renderSharedDuesTables();
       renderDataRegistry();
+      renderRecycleBin();
 
       const accountMenuButton = document.getElementById('accountMenuButton');
       const accountMenu = document.getElementById('accountMenu');
