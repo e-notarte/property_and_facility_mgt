@@ -20,8 +20,8 @@ cd property_and_facility_mgt
 
 ## Supabase setup
 
-1. In the Supabase SQL Editor, run [`supabase/migrations/20261202000000_create_property_management_state.sql`](./supabase/migrations/20261202000000_create_property_management_state.sql).
+1. In the Supabase SQL Editor, run [`supabase/migrations/20261202000000_create_property_management_state.sql`](./supabase/migrations/20261202000000_create_property_management_state.sql). If you already ran an earlier version, run this updated SQL again to enable Realtime for the shared table.
 2. Keep the existing staff accounts in Supabase Auth. Only the approved R-II email domains listed in the migration can access the shared workspace.
 3. For GitHub Pages builds, add repository Actions variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
-The dashboard imports this browser's saved business data only when the shared workspace has no row yet. Supabase is authoritative thereafter. Temporary browser data is cleared after a confirmed cloud save; unsynced data remains cached locally for retry. The publishable key is intended for browser use; never use a service-role key in the app.
+The dashboard imports this browser's saved business data only when the shared workspace has no row yet. Supabase is authoritative thereafter. Open dashboards receive shared changes through Realtime and periodically check for updates as a fallback; if this device has unsynced edits, it warns instead of overwriting them. Temporary browser data is cleared after a confirmed cloud save; unsynced data remains cached locally for retry. The publishable key is intended for browser use; never use a service-role key in the app.
