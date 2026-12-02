@@ -4753,21 +4753,21 @@
 
     async function logoutPropertyAdmin() {
       const supabaseClient = window.pmSupabaseClient;
-      if (!supabaseClient) {
-        showToast('Supabase authentication is unavailable. Please reload and try again.', 'danger');
-        return;
-      }
-
-      try {
-        const { error } = await supabaseClient.auth.signOut();
-        if (error) {
-          showToast(`Unable to sign out: ${error.message}`, 'danger');
+      const isLocalSession = sessionStorage.getItem('property-management-auth-mode') === 'local';
+      if (supabaseClient && !isLocalSession) {
+        try {
+          const { error } = await supabaseClient.auth.signOut();
+          if (error) {
+            showToast(`Unable to sign out: ${error.message}`, 'danger');
+            return;
+          }
+        } catch (error) {
+          showToast(`Unable to sign out: ${error.message || error}`, 'danger');
           return;
         }
-      } catch (error) {
-        showToast(`Unable to sign out: ${error.message || error}`, 'danger');
-        return;
       }
+      sessionStorage.removeItem('property-management-authenticated');
+      sessionStorage.removeItem('property-management-auth-mode');
       sessionStorage.removeItem('property-management-email');
       window.location.replace('./index.html');
     }
