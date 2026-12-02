@@ -23,7 +23,8 @@ window.soaBillingSeedData = {
                                    "address":  "2nd Floor, 136 R-II Building, Malakas Street, Diliman, Quezon City 1100"
                                }
                   },
-    "readings":  [
+    "readings":  [],
+    "archived_readings":  [
                      {
                          "id":  "rd_1",
                          "company":  "PESC",
