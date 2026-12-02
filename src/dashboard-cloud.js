@@ -8,6 +8,7 @@ const STORAGE_KEYS = {
   spaces: 'pm_soa_spaces_v1',
 };
 const PENDING_SYNC_KEY = 'pm_soa_cloud_sync_pending_v1';
+const LAST_SYNCED_STATE_KEY = 'pm_soa_last_synced_cloud_state_v1';
 const TABLE_NAME = 'property_management_state';
 const WORKSPACE_ID = 'shared';
 const dashboardReady = document.readyState === 'loading'
@@ -159,6 +160,31 @@ function hasPendingLocalChanges() {
   return localStorage.getItem(PENDING_SYNC_KEY) === 'true' && hasCachedWorkspaceState();
 }
 
+function readLastSyncedWorkspaceState() {
+  const serialized = localStorage.getItem(LAST_SYNCED_STATE_KEY);
+  if (!serialized) return null;
+
+  let cached;
+  try {
+    cached = JSON.parse(serialized);
+  } catch {
+    throw new Error('The saved offline cloud snapshot is corrupted and cannot be used.');
+  }
+
+  const version = Number(cached?.version);
+  if (!Number.isInteger(version) || version < 1 || !isValidWorkspaceState(cached.state)) {
+    throw new Error('The saved offline cloud snapshot is invalid and cannot be used.');
+  }
+  return { version, state: cached.state };
+}
+
+function persistLastSyncedWorkspaceState(state, version) {
+  if (!isValidWorkspaceState(state) || !Number.isInteger(Number(version)) || Number(version) < 1) {
+    throw new Error('Unable to cache an invalid Supabase workspace snapshot.');
+  }
+  localStorage.setItem(LAST_SYNCED_STATE_KEY, JSON.stringify({ version: Number(version), state }));
+}
+
 function clearWorkspaceCache(savedRevision) {
   window.pmCloudNeedsInitialSave = false;
   window.pmCloudNeedsSync = false;
@@ -215,6 +241,7 @@ async function saveWorkspaceState() {
         throw new Error(`Unable to save to Supabase: ${error.message}`);
       }
       cloudVersion = Number(data.version);
+      persistLastSyncedWorkspaceState(state, cloudVersion);
       clearWorkspaceCache(savedRevision);
       return;
     }
@@ -238,6 +265,7 @@ async function saveWorkspaceState() {
       throw new Error('The shared data changed in another session. Reload to sync the latest version before editing further.');
     }
     cloudVersion = Number(data.version);
+    persistLastSyncedWorkspaceState(state, cloudVersion);
     clearWorkspaceCache(savedRevision);
   } finally {
     saveInProgress = false;
@@ -269,6 +297,7 @@ function applyRemoteWorkspaceRecord(record) {
     return;
   }
 
+  persistLastSyncedWorkspaceState(record.state, remoteVersion);
   cacheWorkspaceState(record.state);
   if (window.pmDashboardReady) {
     if (typeof window.pmApplyBusinessState !== 'function') {
@@ -303,6 +332,7 @@ function handleRemoteWorkspaceRecord(record) {
 }
 
 function refreshWorkspaceFromCloud() {
+  if (!navigator.onLine) return Promise.resolve();
   fetchWorkspaceState()
     .then(handleRemoteWorkspaceRecord)
     .catch((error) => {
@@ -339,7 +369,14 @@ function subscribeToWorkspaceChanges() {
         }
       });
 
-    window.setInterval(refreshWorkspaceFromCloud, 30000);
+    window.setInterval(() => {
+      if (!navigator.onLine) return;
+      if (hasPendingLocalChanges() || window.pmCloudNeedsInitialSave || window.pmCloudNeedsSync) {
+        handleOnline();
+      } else {
+        refreshWorkspaceFromCloud();
+      }
+    }, 30000);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('Unable to subscribe to Supabase Realtime.', error);
@@ -361,6 +398,7 @@ function reportSaveError(error) {
 
 function queueCloudSave() {
   if (!window.pmCloudReady || writesBlocked) return;
+  if (!hasPendingLocalChanges() && !window.pmCloudNeedsInitialSave && !window.pmCloudNeedsSync) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     saveQueue = saveQueue
@@ -372,6 +410,53 @@ function queueCloudSave() {
       })
       .catch(reportSaveError);
   }, 600);
+}
+
+function blockWritesForCloudConflict(message) {
+  writesBlocked = true;
+  const statusMessage = `${message} Local edits were not uploaded; export a registry backup before reloading.`;
+  showCloudError(statusMessage);
+  notify(statusMessage, 'danger');
+}
+
+async function handleOnline() {
+  if (!window.pmCloudReady || !currentUser || writesBlocked || saveInProgress) return;
+
+  try {
+    const record = await fetchWorkspaceState();
+    const pendingLocalChanges = hasPendingLocalChanges();
+    const baseline = readLastSyncedWorkspaceState();
+    clearRealtimeError();
+
+    if (pendingLocalChanges) {
+      if (record && (!baseline || Number(record.version) !== baseline.version)) {
+        blockWritesForCloudConflict('Shared data changed while this device was offline.');
+        return;
+      }
+      if (!record && baseline) {
+        blockWritesForCloudConflict('The shared workspace was deleted while this device was offline.');
+        return;
+      }
+
+      cloudVersion = record ? Number(record.version) : 0;
+      window.pmCloudNeedsSync = Boolean(record);
+      window.pmCloudNeedsInitialSave = !record;
+      queueCloudSave();
+      return;
+    }
+
+    if (record) {
+      handleRemoteWorkspaceRecord(record);
+    } else {
+      cloudVersion = 0;
+      window.pmCloudNeedsInitialSave = true;
+      queueCloudSave();
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('Unable to reconcile offline changes with Supabase.', error);
+    showRealtimeError(`Cloud sync is still unavailable. Local edits remain saved on this device. ${message}`);
+  }
 }
 
 async function initializeCloudWorkspace() {
@@ -410,38 +495,66 @@ async function initializeCloudWorkspace() {
   currentUser = session.user;
   window.pmUserEmail = currentUser.email;
 
-  const record = await fetchWorkspaceState();
+  await dashboardReady;
   const pendingLocalChanges = hasPendingLocalChanges();
-  if (record) {
-    cloudVersion = Number(record.version);
-    if (!Number.isInteger(cloudVersion) || cloudVersion < 1) {
-      throw new Error('The Supabase workspace has an invalid version.');
-    }
-    if (pendingLocalChanges) {
-      window.pmCloudNeedsSync = true;
+  let record = null;
+  let cloudUnavailable = false;
+  try {
+    record = await fetchWorkspaceState();
+  } catch (error) {
+    const baseline = readLastSyncedWorkspaceState();
+    cloudUnavailable = true;
+    cloudVersion = baseline ? baseline.version : 0;
+
+    if (baseline && !pendingLocalChanges) {
+      window.pmApplyBusinessState(baseline.state);
+    } else if (pendingLocalChanges) {
+      window.pmCloudNeedsSync = Boolean(baseline);
       window.pmCloudNeedsInitialSave = false;
-    } else {
-      cacheWorkspaceState(record.state);
-      if (window.pmDashboardReady) {
+    }
+    console.warn('Supabase is unavailable; continuing with local property data.', error);
+  }
+
+  if (!cloudUnavailable) {
+    if (record) {
+      cloudVersion = Number(record.version);
+      if (!Number.isInteger(cloudVersion) || cloudVersion < 1) {
+        throw new Error('The Supabase workspace has an invalid version.');
+      }
+      if (pendingLocalChanges) {
+        const baseline = readLastSyncedWorkspaceState();
+        if (!baseline || baseline.version !== cloudVersion) {
+          blockWritesForCloudConflict('Shared data changed or has no known local baseline.');
+        } else {
+          window.pmCloudNeedsSync = true;
+          window.pmCloudNeedsInitialSave = false;
+        }
+      } else {
+        persistLastSyncedWorkspaceState(record.state, cloudVersion);
+        cacheWorkspaceState(record.state);
         if (typeof window.pmApplyBusinessState !== 'function') {
           throw new Error('The dashboard could not apply the shared Supabase data.');
         }
         window.pmApplyBusinessState(record.state);
+        window.pmCloudNeedsSync = false;
+        window.pmCloudNeedsInitialSave = false;
       }
-      window.pmCloudNeedsSync = false;
-      window.pmCloudNeedsInitialSave = false;
+    } else {
+      const baseline = readLastSyncedWorkspaceState();
+      if (pendingLocalChanges && baseline) {
+        blockWritesForCloudConflict('The shared workspace was deleted while this device had unsynced edits.');
+      } else {
+        window.pmCloudNeedsInitialSave = true;
+        window.pmCloudNeedsSync = false;
+        window.pmCloudHadLocalData = hasCachedWorkspaceState();
+      }
     }
-  } else {
-    window.pmCloudNeedsInitialSave = true;
-    window.pmCloudNeedsSync = false;
-    window.pmCloudHadLocalData = hasCachedWorkspaceState();
   }
 
   window.pmCloudReady = true;
   window.queuePropertyManagementCloudSave = queueCloudSave;
-  window.addEventListener('online', queueCloudSave);
+  window.addEventListener('online', handleOnline);
 
-  await dashboardReady;
   if (window.pmCloudNeedsInitialSave || window.pmCloudNeedsSync) {
     const syncingPendingChanges = window.pmCloudNeedsSync;
     const importingLocalData = window.pmCloudNeedsInitialSave && window.pmCloudHadLocalData;
@@ -458,6 +571,10 @@ async function initializeCloudWorkspace() {
     } catch (error) {
       reportSaveError(error);
     }
+  } else if (cloudUnavailable) {
+    const message = 'Supabase is unavailable. The dashboard is using its last local snapshot; edits will sync when the connection returns.';
+    showRealtimeError(message);
+    notify(message, 'warning');
   } else {
     clearWorkspaceCache(Number(window.pmBusinessDataRevision) || 0);
   }
