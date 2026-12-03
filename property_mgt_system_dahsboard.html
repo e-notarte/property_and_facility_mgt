@@ -3008,6 +3008,13 @@
       document.getElementById(id)?.classList.remove('open');
     }
 
+    function getReadingAmountDue(r) {
+      const cons = Number(r?.consumption) || 0;
+      const rate = Number(r?.rate) || 0;
+      if (cons > 0 && rate > 0) return cons * rate;
+      return Number(r?.amount_due) || 0;
+    }
+
     function buildGroupedSoas(list) {
       const map = new Map();
       (list || []).forEach(r => {
@@ -3032,8 +3039,9 @@
           });
         }
         const g = map.get(key);
-        if ((r.category || '').toLowerCase() === 'power') g.power_due += Number(r.amount_due) || 0;
-        else g.water_due += Number(r.amount_due) || 0;
+        const rowAmtDue = getReadingAmountDue(r);
+        if ((r.category || '').toLowerCase() === 'power') g.power_due += rowAmtDue;
+        else g.water_due += rowAmtDue;
         g.admin_fee_total += Number(r.admin_fee_10) || 0;
         g.sys_loss_total += Number(r.system_loss_inc) || 0;
         if (r.payment_status === 'Paid') g.payment_status = 'Paid';
@@ -3371,7 +3379,7 @@
           <td>${escapeHtml(r.prev_reading || '—')} &rarr; ${escapeHtml(r.curr_reading || '—')}</td>
           <td><strong>${Number(r.consumption || 0).toLocaleString()}</strong></td>
           <td>₱ ${Number(r.rate || 0).toFixed(2)}</td>
-          <td>${formatCurrency(r.amount_due)}</td>
+          <td>${formatCurrency(getReadingAmountDue(r))}</td>
           <td><strong style="color:var(--success);">${formatCurrency(r.net_amount)}</strong></td>
           <td style="text-align:center; white-space:nowrap;">
             <button type="button" class="btn-slip-row" onclick="openEditReadingModal('${escapeHtml(r.id)}')" title="Update this meter reading">
@@ -3926,13 +3934,13 @@
             <td class="soa-number-cell">${escapeHtml(r.curr_reading || '—')}</td>
             <td class="soa-number-cell">${Number(r.consumption || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
             <td class="soa-number-cell">${formatCurrency(r.rate)}</td>
-            <td class="soa-number-cell"><strong>${formatCurrency(r.amount_due)}</strong></td>
+            <td class="soa-number-cell"><strong>${formatCurrency(getReadingAmountDue(r))}</strong></td>
           </tr>
         `).join('');
       };
 
       const renderUtilitySummary = rows => {
-        const amount = rows.reduce((total, row) => total + (Number(row.amount_due) || 0), 0);
+        const amount = rows.reduce((total, row) => total + getReadingAmountDue(row), 0);
         const vat = (amount / 1.12) * 0.12;
         const ewt = (amount / 1.12) * 0.02;
         return `
