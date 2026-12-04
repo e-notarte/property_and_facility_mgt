@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   tariffs: 'pm_soa_tariffs_v1',
   spaces: 'pm_soa_spaces_v1',
   recycleBin: 'pm_soa_recycle_bin_v1',
+  jobOrders: 'pm_jo_records_v1',
 };
 const PENDING_SYNC_KEY = 'pm_soa_cloud_sync_pending_v1';
 const LAST_SYNCED_STATE_KEY = 'pm_soa_last_synced_cloud_state_v1';
@@ -154,7 +155,23 @@ function isValidWorkspaceState(state) {
     && Array.isArray(state.meters)
     && state.tariffs && typeof state.tariffs === 'object' && !Array.isArray(state.tariffs)
     && Array.isArray(state.spaces)
-    && (state.recycleBin === undefined || Array.isArray(state.recycleBin));
+    && (state.recycleBin === undefined || Array.isArray(state.recycleBin))
+    && (state.jobOrders === undefined || (
+      Array.isArray(state.jobOrders)
+      && state.jobOrders.every((record) =>
+        record
+        && typeof record === 'object'
+        && !Array.isArray(record)
+        && typeof record.id === 'string'
+        && typeof record.job_order_no === 'string'
+        && (record.materials === undefined || (
+          Array.isArray(record.materials)
+          && record.materials.every((material) =>
+            material && typeof material === 'object' && !Array.isArray(material)
+          )
+        ))
+      )
+    ));
 }
 
 function normalizeWorkspaceState(state) {
@@ -164,6 +181,7 @@ function normalizeWorkspaceState(state) {
   return {
     ...state,
     recycleBin: Array.isArray(state.recycleBin) ? state.recycleBin : [],
+    jobOrders: Array.isArray(state.jobOrders) ? state.jobOrders : [],
   };
 }
 
@@ -176,6 +194,7 @@ function cacheWorkspaceState(state) {
   localStorage.setItem(STORAGE_KEYS.tariffs, JSON.stringify(normalizedState.tariffs));
   localStorage.setItem(STORAGE_KEYS.spaces, JSON.stringify(normalizedState.spaces));
   localStorage.setItem(STORAGE_KEYS.recycleBin, JSON.stringify(normalizedState.recycleBin));
+  localStorage.setItem(STORAGE_KEYS.jobOrders, JSON.stringify(normalizedState.jobOrders));
 }
 
 function hasCachedWorkspaceState() {
