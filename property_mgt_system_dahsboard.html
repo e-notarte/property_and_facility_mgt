@@ -968,6 +968,41 @@
       margin-bottom: 14px;
     }
 
+    .job-order-form-grid,
+    .job-order-approval-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .job-order-full-width {
+      grid-column: 1 / -1;
+    }
+
+    .job-order-scope {
+      min-height: 84px;
+      height: auto;
+      resize: vertical;
+    }
+
+    .job-order-materials .data-table {
+      min-width: 560px;
+    }
+
+    .job-order-material-input {
+      min-width: 72px;
+      height: 34px;
+      padding: 6px 8px;
+    }
+
+    .job-order-scope-cell {
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .form-group label {
       display: block;
       font-size: 0.78rem;
@@ -1251,6 +1286,15 @@
       .form-grid-2,
       .form-grid-3 {
         grid-template-columns: 1fr;
+      }
+
+      .job-order-form-grid,
+      .job-order-approval-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .job-order-full-width {
+        grid-column: auto;
       }
     }
 
@@ -1687,6 +1731,14 @@
               </div>
             </a>
           </li>
+          <li class="nav-item" data-view="view-job-orders">
+            <a href="javascript:void(0)" onclick="switchView('view-job-orders', this)">
+              <div class="nav-label-wrap">
+                <i class="fa-solid fa-clipboard-list"></i>
+                <span>Job Order Registry</span>
+              </div>
+            </a>
+          </li>
           <li class="nav-item" data-view="view-shared-dues">
             <a href="javascript:void(0)" onclick="switchView('view-shared-dues', this)">
               <div class="nav-label-wrap">
@@ -1899,7 +1951,149 @@
         </div>
       </section>
 
-      <!-- VIEW 3: SHARED BUILDING DUES -->
+      <!-- VIEW 3: JOB ORDER REGISTRY -->
+      <section id="view-job-orders" class="view-section">
+        <div class="view-header">
+          <div class="view-title-group">
+            <h2><i class="fa-solid fa-clipboard-list" style="color:var(--accent);"></i> Job Order Registry</h2>
+            <p>Create and track maintenance Job Orders. Records sync to the shared Supabase workspace.</p>
+          </div>
+          <div class="view-action-group">
+            <button type="button" class="btn btn-accent" onclick="openJobOrderForm()">
+              <i class="fa-solid fa-plus"></i> Add Job Order
+            </button>
+          </div>
+        </div>
+
+        <div class="data-card" id="jobOrderFormPanel" hidden>
+          <div class="data-card-header">
+            <div class="data-card-title">
+              <i class="fa-solid fa-file-circle-plus" style="color:var(--accent);"></i>
+              <span id="jobOrderFormTitle">New Job Order</span>
+            </div>
+          </div>
+          <div class="data-card-body">
+            <form id="jobOrderForm" onsubmit="saveJobOrder(event)">
+              <div class="job-order-form-grid">
+                <div class="form-group">
+                  <label for="jobOrderNumber">Job Order No.</label>
+                  <input id="jobOrderNumber" class="form-control-neat" type="text" required maxlength="80">
+                </div>
+                <div class="form-group">
+                  <label for="jobOrderDate">Date</label>
+                  <input id="jobOrderDate" class="form-control-neat" type="date" required>
+                </div>
+                <div class="form-group">
+                  <label for="jobOrderDepartment">Department</label>
+                  <input id="jobOrderDepartment" class="form-control-neat" type="text" required maxlength="120">
+                </div>
+                <div class="form-group">
+                  <label for="jobOrderBusinessUnits">Business Units</label>
+                  <input id="jobOrderBusinessUnits" class="form-control-neat" type="text" required maxlength="240">
+                </div>
+                <div class="form-group">
+                  <label for="jobOrderRequestType">Type of Request</label>
+                  <input id="jobOrderRequestType" class="form-control-neat" type="text" required maxlength="120">
+                </div>
+                <div class="form-group">
+                  <label for="jobOrderWorkType">Type of Work</label>
+                  <input id="jobOrderWorkType" class="form-control-neat" type="text" required maxlength="120">
+                </div>
+                <div class="form-group job-order-full-width">
+                  <label for="jobOrderScope">Scope of Work</label>
+                  <textarea id="jobOrderScope" class="form-control-neat job-order-scope" required maxlength="2000"></textarea>
+                </div>
+              </div>
+
+              <div class="data-card-title" style="margin:18px 0 10px;">
+                <i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent);"></i>
+                <span>Materials / Parts</span>
+              </div>
+              <div class="table-wrapper job-order-materials">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th style="width:60px;">Item</th>
+                      <th>Particulars</th>
+                      <th style="width:120px;">Qty</th>
+                      <th style="width:150px;">Unit</th>
+                    </tr>
+                  </thead>
+                  <tbody id="jobOrderMaterialsBody">
+                    <tr><td>1</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 1 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 1 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 1 unit" maxlength="40"></td></tr>
+                    <tr><td>2</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 2 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 2 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 2 unit" maxlength="40"></td></tr>
+                    <tr><td>3</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 3 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 3 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 3 unit" maxlength="40"></td></tr>
+                    <tr><td>4</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 4 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 4 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 4 unit" maxlength="40"></td></tr>
+                    <tr><td>5</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 5 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 5 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 5 unit" maxlength="40"></td></tr>
+                    <tr><td>6</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 6 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 6 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 6 unit" maxlength="40"></td></tr>
+                    <tr><td>7</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 7 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 7 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 7 unit" maxlength="40"></td></tr>
+                    <tr><td>8</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 8 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 8 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 8 unit" maxlength="40"></td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="data-card-title" style="margin:18px 0 10px;">
+                <i class="fa-solid fa-signature" style="color:var(--accent);"></i>
+                <span>Requested / Assessed / Approved</span>
+              </div>
+              <div class="job-order-approval-grid">
+                <div class="form-group">
+                  <label for="jobOrderRequestedBy">Requested by</label>
+                  <input id="jobOrderRequestedBy" class="form-control-neat" type="text" required maxlength="120">
+                </div>
+                <div class="form-group">
+                  <label for="jobOrderCheckedBy">Checked and assessed by</label>
+                  <input id="jobOrderCheckedBy" class="form-control-neat" type="text" maxlength="120">
+                </div>
+                <div class="form-group">
+                  <label for="jobOrderApprovedBy">Verified and approved by</label>
+                  <input id="jobOrderApprovedBy" class="form-control-neat" type="text" maxlength="120">
+                </div>
+              </div>
+              <div class="view-action-group">
+                <button type="button" class="btn btn-outline" onclick="closeJobOrderForm()">Cancel</button>
+                <button type="submit" class="btn btn-accent" id="saveJobOrderButton">
+                  <i class="fa-solid fa-floppy-disk"></i> Save Job Order
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="data-card">
+          <div class="data-card-body">
+            <div class="toolbar-bar">
+              <div class="search-input-wrap">
+                <i class="fa-solid fa-search"></i>
+                <input type="text" id="jobOrderSearchInput" placeholder="Search JO no., business unit, department..."
+                  oninput="renderJobOrderTable()">
+              </div>
+              <span class="summary-pill" id="jobOrderSummary">0 Job Orders</span>
+            </div>
+            <div tabindex="0" role="region" aria-labelledby="jobOrderTableCaption" class="table-wrapper">
+              <table class="data-table">
+                <caption id="jobOrderTableCaption" class="visually-hidden">Job Order Registry</caption>
+                <thead>
+                  <tr>
+                    <th>Job Order No.</th>
+                    <th>Date</th>
+                    <th>Department</th>
+                    <th>Business Units</th>
+                    <th>Type of Work</th>
+                    <th>Scope of Work</th>
+                    <th>Requested By</th>
+                    <th>Approval</th>
+                    <th style="text-align:center;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="jobOrderTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SHARED BUILDING DUES -->
       <section id="view-shared-dues" class="view-section">
         <div class="view-header">
           <div class="view-title-group">
@@ -1963,14 +2157,14 @@
         </div>
       </section>
 
-      <!-- VIEW 4: DATA REGISTRY -->
+      <!-- VIEW 5: DATA REGISTRY -->
       <section id="view-data-registry" class="view-section">
         <div class="view-header">
           <div class="view-title-group">
             <h2><i class="fa-solid fa-database" style="color:var(--accent);"></i> Data Registry &amp; Master Records
             </h2>
             <p>Central master repository for utility sub-meters, tenant companies, billing tariffs &amp; rates, building
-              spaces, and system data backups.</p>
+              spaces, Job Orders, and system data backups.</p>
           </div>
           <div class="view-action-group">
             <button type="button" class="btn btn-accent" onclick="openRegisterMeterModal()">
@@ -2303,7 +2497,7 @@
               </div>
               <div class="data-card-body" style="font-size:0.83rem;">
                 <p style="color:var(--text-muted); margin-bottom:14px;">Restore or merge Property Management database
-                  records from a previously exported backup JSON file.</p>
+                  records, including Job Orders, from a previously exported backup JSON file.</p>
                 <button type="button" class="btn btn-outline"
                   onclick="document.getElementById('importRegistryFileInput').click()"><i
                     class="fa-solid fa-upload"></i> Select Backup File</button>
@@ -2316,8 +2510,7 @@
                   to Seed Data</div>
               </div>
               <div class="data-card-body" style="font-size:0.83rem;">
-                <p style="color:var(--text-muted); margin-bottom:14px;">Clear modified localStorage data and restore
-                  original Statement of Account.xlsx seed baseline.</p>
+                <p style="color:var(--text-muted); margin-bottom:14px;">Clear modified workspace data, including Job Orders, and restore the original Statement of Account.xlsx seed baseline.</p>
                 <button type="button" class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;"
                   onclick="confirmResetSeedData()"><i class="fa-solid fa-trash-can"></i> Restore Factory Seed</button>
               </div>
@@ -2341,6 +2534,10 @@
                   style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
                   <span>Registered Tenants:</span> <strong id="regStorageTenantsCount">0</strong>
                 </div>
+                <div
+                  style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+                  <span>Job Orders Stored:</span> <strong id="regStorageJobOrdersCount">0</strong>
+                </div>
                 <div style="display:flex; justify-content:space-between; padding:6px 0;">
                   <span>LocalStorage Footprint:</span> <strong id="regStorageSize">0 KB</strong>
                 </div>
@@ -2354,7 +2551,7 @@
         <div class="view-header">
           <div class="view-title-group">
             <h2><i class="fa-solid fa-trash-can" style="color:var(--accent);"></i> Recycle Bin</h2>
-            <p>Restore or permanently remove deleted statements, meters, and tenants. Changes sync to the shared Supabase workspace.</p>
+            <p>Restore or permanently remove deleted statements, meters, tenants, and Job Orders. Changes sync to the shared Supabase workspace.</p>
           </div>
           <div class="view-action-group">
             <button type="button" class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;"
@@ -2719,6 +2916,7 @@
     const PM_TARIFFS_STORAGE_KEY = 'pm_soa_tariffs_v1';
     const PM_SPACES_STORAGE_KEY = 'pm_soa_spaces_v1';
     const PM_RECYCLE_BIN_STORAGE_KEY = 'pm_soa_recycle_bin_v1';
+    const PM_JOB_ORDERS_STORAGE_KEY = 'pm_jo_records_v1';
     const PM_CLOUD_PENDING_STORAGE_KEY = 'pm_soa_cloud_sync_pending_v1';
     const PM_SOA_ARCHIVE_STORAGE_KEY = 'pm_soa_readings_archive_v1';
     const PM_SOA_CLEANUP_MIGRATION_KEY = 'pm_soa_cleanup_migration_v1';
@@ -2757,6 +2955,7 @@
       localStorage.setItem(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
       localStorage.setItem(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
       localStorage.setItem(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
+      localStorage.setItem(PM_JOB_ORDERS_STORAGE_KEY, JSON.stringify(jobOrders));
       localStorage.setItem(PM_CLOUD_PENDING_STORAGE_KEY, 'true');
       window.pmBusinessDataRevision = ++pmBusinessDataRevision;
       window.queuePropertyManagementCloudSave?.();
@@ -2789,9 +2988,11 @@
     };
     let spaces = [];
     let recycleBin = [];
+    let jobOrders = [];
     let fixedDues = [];
     let costAverages = [];
     let pendingSoaDelete = '';
+    let editingJobOrderId = '';
 
     window.pmCollectBusinessState = () => ({
       readings,
@@ -2799,18 +3000,24 @@
       meters,
       tariffs,
       spaces,
-      recycleBin
+      recycleBin,
+      jobOrders
     });
 
     window.pmApplyBusinessState = (state) => {
+      if (state.jobOrders !== undefined && !isValidJobOrderList(state.jobOrders)) {
+        throw new Error('Supabase returned an invalid Job Orders list.');
+      }
       readings = state.readings;
       companyDirectory = state.companies;
       meters = state.meters;
       tariffs = state.tariffs;
       spaces = state.spaces;
       recycleBin = Array.isArray(state.recycleBin) ? state.recycleBin : [];
+      jobOrders = Array.isArray(state.jobOrders) ? state.jobOrders : [];
       renderSoaTable();
       renderReadingsTable();
+      renderJobOrderTable();
       renderSharedDuesTables();
       renderDataRegistry();
       renderRecycleBin();
@@ -3023,6 +3230,8 @@
       document.getElementById('pmSidebar')?.classList.remove('open');
       if (viewId === 'view-data-registry') {
         renderDataRegistry();
+      } else if (viewId === 'view-job-orders') {
+        renderJobOrderTable();
       } else if (viewId === 'view-recycle-bin') {
         renderRecycleBin();
       }
@@ -3255,6 +3464,233 @@
       });
     }
 
+    function formatJobOrderDate(value) {
+      const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return '—';
+      const [, year, month, day] = match;
+      const monthNumber = Number(month);
+      if (monthNumber < 1 || monthNumber > 12 || Number(day) < 1 || Number(day) > 31) return '—';
+      return `${day}-${DATE_MONTH_ABBR[monthNumber - 1]}-${year}`;
+    }
+
+    function isValidJobOrderList(value) {
+      return Array.isArray(value) && value.every(record =>
+        record
+        && typeof record === 'object'
+        && !Array.isArray(record)
+        && typeof record.id === 'string'
+        && typeof record.job_order_no === 'string'
+        && (record.materials === undefined || (
+          Array.isArray(record.materials)
+          && record.materials.every(material => material && typeof material === 'object' && !Array.isArray(material))
+        ))
+      );
+    }
+
+    function openJobOrderForm(jobOrder) {
+      const form = document.getElementById('jobOrderForm');
+      const panel = document.getElementById('jobOrderFormPanel');
+      if (!form || !panel) return;
+      form.reset();
+      editingJobOrderId = jobOrder?.id || '';
+
+      const title = document.getElementById('jobOrderFormTitle');
+      const saveButton = document.getElementById('saveJobOrderButton');
+      if (title) title.textContent = editingJobOrderId ? 'Edit Job Order' : 'New Job Order';
+      if (saveButton) {
+        saveButton.innerHTML = editingJobOrderId
+          ? '<i class="fa-solid fa-floppy-disk"></i> Update Job Order'
+          : '<i class="fa-solid fa-floppy-disk"></i> Save Job Order';
+      }
+
+      if (jobOrder) {
+        document.getElementById('jobOrderNumber').value = jobOrder.job_order_no || '';
+        document.getElementById('jobOrderDate').value = jobOrder.date || '';
+        document.getElementById('jobOrderDepartment').value = jobOrder.department || '';
+        document.getElementById('jobOrderBusinessUnits').value = jobOrder.business_units || '';
+        document.getElementById('jobOrderRequestType').value = jobOrder.request_type || '';
+        document.getElementById('jobOrderWorkType').value = jobOrder.work_type || '';
+        document.getElementById('jobOrderScope').value = jobOrder.scope || '';
+        document.getElementById('jobOrderRequestedBy').value = jobOrder.requested_by || '';
+        document.getElementById('jobOrderCheckedBy').value = jobOrder.checked_assessed_by || '';
+        document.getElementById('jobOrderApprovedBy').value = jobOrder.verified_approved_by || '';
+        const rows = document.querySelectorAll('#jobOrderMaterialsBody tr');
+        (Array.isArray(jobOrder.materials) ? jobOrder.materials : []).slice(0, rows.length).forEach((material, index) => {
+          const inputs = rows[index].querySelectorAll('input');
+          inputs[0].value = material.particulars || '';
+          inputs[1].value = material.qty === undefined ? '' : material.qty;
+          inputs[2].value = material.unit || '';
+        });
+      } else {
+        document.getElementById('jobOrderDate').value = tryToIsoDate(formatTodayDisplayDate());
+      }
+
+      panel.hidden = false;
+      document.getElementById('jobOrderNumber').focus();
+    }
+
+    function closeJobOrderForm() {
+      const form = document.getElementById('jobOrderForm');
+      const panel = document.getElementById('jobOrderFormPanel');
+      if (form) form.reset();
+      if (panel) panel.hidden = true;
+      editingJobOrderId = '';
+      const title = document.getElementById('jobOrderFormTitle');
+      const saveButton = document.getElementById('saveJobOrderButton');
+      if (title) title.textContent = 'New Job Order';
+      if (saveButton) saveButton.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Job Order';
+    }
+
+    function editJobOrder(id) {
+      const jobOrder = jobOrders.find(record => record.id === id);
+      if (!jobOrder) {
+        showToast('The selected Job Order could not be found.', 'warning');
+        return;
+      }
+      openJobOrderForm(jobOrder);
+      document.getElementById('jobOrderFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function saveJobOrder(event) {
+      event.preventDefault();
+      const fieldValue = id => document.getElementById(id).value.trim();
+      const jobOrderNumber = fieldValue('jobOrderNumber');
+      const duplicate = jobOrders.find(record =>
+        String(record.job_order_no || '').trim().toLowerCase() === jobOrderNumber.toLowerCase()
+        && record.id !== editingJobOrderId
+      );
+      if (duplicate) {
+        showToast(`Job Order No. ${jobOrderNumber} already exists.`, 'danger');
+        document.getElementById('jobOrderNumber').focus();
+        return;
+      }
+
+      const materials = [];
+      let incompleteMaterialRow = null;
+      document.querySelectorAll('#jobOrderMaterialsBody tr').forEach((row, index) => {
+        const inputs = row.querySelectorAll('input');
+        const particulars = inputs[0].value.trim();
+        const quantityText = inputs[1].value.trim();
+        const unit = inputs[2].value.trim();
+        if (!particulars && !quantityText && !unit) return;
+        if (!particulars) {
+          incompleteMaterialRow = inputs[0];
+          return;
+        }
+        materials.push({
+          item_no: index + 1,
+          particulars,
+          qty: quantityText ? Number(quantityText) : '',
+          unit
+        });
+      });
+      if (incompleteMaterialRow) {
+        showToast('Enter the material particulars for each used materials row.', 'warning');
+        incompleteMaterialRow.focus();
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const currentUser = window.pmUserEmail || sessionStorage.getItem('property-management-email') || 'Property Admin';
+      const existingIndex = jobOrders.findIndex(record => record.id === editingJobOrderId);
+      if (editingJobOrderId && existingIndex < 0) {
+        showToast('This Job Order no longer exists. Refresh the registry and try again.', 'danger');
+        return;
+      }
+      const previous = existingIndex >= 0 ? jobOrders[existingIndex] : null;
+      const record = {
+        id: editingJobOrderId || `jo_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+        job_order_no: jobOrderNumber,
+        date: fieldValue('jobOrderDate'),
+        department: fieldValue('jobOrderDepartment'),
+        business_units: fieldValue('jobOrderBusinessUnits'),
+        request_type: fieldValue('jobOrderRequestType'),
+        work_type: fieldValue('jobOrderWorkType'),
+        scope: fieldValue('jobOrderScope'),
+        materials,
+        requested_by: fieldValue('jobOrderRequestedBy'),
+        checked_assessed_by: fieldValue('jobOrderCheckedBy'),
+        verified_approved_by: fieldValue('jobOrderApprovedBy'),
+        created_at: previous?.created_at || now,
+        created_by: previous?.created_by || currentUser,
+        updated_at: now,
+        updated_by: currentUser
+      };
+
+      if (previous) {
+        jobOrders[existingIndex] = record;
+      } else {
+        jobOrders.unshift(record);
+      }
+      persistPmData(PM_JOB_ORDERS_STORAGE_KEY, JSON.stringify(jobOrders));
+      renderJobOrderTable();
+      closeJobOrderForm();
+      showToast(
+        window.pmCloudReady === true
+          ? `Job Order ${jobOrderNumber} saved and queued for Supabase sync.`
+          : `Job Order ${jobOrderNumber} saved on this browser. This local-only session does not sync to Supabase.`,
+        window.pmCloudReady === true ? 'success' : 'warning'
+      );
+    }
+
+    function deleteJobOrder(id) {
+      const jobOrder = jobOrders.find(record => record.id === id);
+      if (!jobOrder || !confirm(`Move Job Order ${jobOrder.job_order_no} to the Recycle Bin?`)) return;
+      addRecycleBinEntry('job_order', jobOrder.job_order_no, jobOrder);
+      jobOrders = jobOrders.filter(record => record.id !== id);
+      persistPmData(PM_JOB_ORDERS_STORAGE_KEY, JSON.stringify(jobOrders));
+      renderJobOrderTable();
+      renderRecycleBin();
+      showToast(`Job Order ${jobOrder.job_order_no} moved to the Recycle Bin.`, 'warning');
+    }
+
+    function renderJobOrderTable() {
+      const tbody = document.getElementById('jobOrderTableBody');
+      if (!tbody) return;
+      const query = String(document.getElementById('jobOrderSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = jobOrders.filter(record => {
+        const searchable = [
+          record.job_order_no, record.date, record.department, record.business_units,
+          record.request_type, record.work_type, record.scope, record.requested_by,
+          record.checked_assessed_by, record.verified_approved_by,
+          ...(Array.isArray(record.materials) ? record.materials.map(material => material?.particulars || '') : [])
+        ].join(' ').toLowerCase();
+        return searchable.includes(query);
+      });
+      const summary = document.getElementById('jobOrderSummary');
+      if (summary) summary.textContent = `${jobOrders.length} Job Order${jobOrders.length === 1 ? '' : 's'}`;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">${query ? 'No Job Orders match your search.' : 'No Job Orders have been added yet.'}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(record => {
+        const approvalStatus = record.verified_approved_by
+          ? 'Approved'
+          : record.checked_assessed_by ? 'Awaiting approval' : 'Pending assessment';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(record.job_order_no || '—')}</strong></td>
+            <td>${escapeHtml(formatJobOrderDate(record.date))}</td>
+            <td>${escapeHtml(record.department || '—')}</td>
+            <td>${escapeHtml(record.business_units || '—')}</td>
+            <td>${escapeHtml(record.work_type || '—')}</td>
+            <td class="job-order-scope-cell" title="${escapeHtml(record.scope || '')}">${escapeHtml(record.scope || '—')}</td>
+            <td>${escapeHtml(record.requested_by || '—')}</td>
+            <td>${escapeHtml(approvalStatus)}</td>
+            <td style="text-align:center; white-space:nowrap;">
+              <button type="button" class="action-btn-sm" onclick="editJobOrder(this.dataset.jobId)" data-job-id="${escapeHtml(record.id)}" title="Edit Job Order">
+                <i class="fa-solid fa-pen-to-square"></i> Edit
+              </button>
+              <button type="button" class="action-btn-sm danger" onclick="deleteJobOrder(this.dataset.jobId)" data-job-id="${escapeHtml(record.id)}" title="Move Job Order to Recycle Bin">
+                <i class="fa-solid fa-trash-can"></i> Delete
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     function renderRecycleBin() {
       const tbody = document.getElementById('recycleBinTableBody');
       if (!tbody) return;
@@ -3268,7 +3704,8 @@
       const typeLabels = {
         soa: 'Statement of Account',
         meter: 'Meter',
-        tenant: 'Tenant'
+        tenant: 'Tenant',
+        job_order: 'Job Order'
       };
       tbody.innerHTML = recycleBin.map(item => {
         const deletedAt = Date.parse(item.deleted_at || '');
@@ -3318,6 +3755,17 @@
           return;
         }
         companyDirectory[item.data.code] = item.data;
+      } else if (item.entity_type === 'job_order' && item.data?.id && item.data?.job_order_no) {
+        const duplicate = jobOrders.some(record =>
+          record.id === item.data.id
+          || String(record.job_order_no || '').trim().toLowerCase()
+            === String(item.data.job_order_no).trim().toLowerCase()
+        );
+        if (duplicate) {
+          showToast(`Job Order ${item.data.job_order_no} already exists and cannot be restored twice.`, 'warning');
+          return;
+        }
+        jobOrders.unshift(item.data);
       } else {
         showToast('This recycle-bin record cannot be restored.', 'danger');
         return;
@@ -3327,6 +3775,7 @@
       persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
       renderSoaTable();
       renderReadingsTable();
+      renderJobOrderTable();
       renderSharedDuesTables();
       renderDataRegistry();
       renderRecycleBin();
@@ -4551,6 +5000,7 @@
       const readCount = readings.length;
       const meterCount = meters.length;
       const tenantCount = Object.keys(companyDirectory).length;
+      const jobOrderCount = jobOrders.length;
 
       let totalBytes = 0;
       for (let i = 0; i < localStorage.length; i++) {
@@ -4564,6 +5014,7 @@
       document.getElementById('regStorageReadingsCount').textContent = readCount.toLocaleString();
       document.getElementById('regStorageMetersCount').textContent = meterCount.toLocaleString();
       document.getElementById('regStorageTenantsCount').textContent = tenantCount.toLocaleString();
+      document.getElementById('regStorageJobOrdersCount').textContent = jobOrderCount.toLocaleString();
       document.getElementById('regStorageSize').textContent = `${kb} KB`;
     }
 
@@ -4787,6 +5238,7 @@
         tariffs: tariffs,
         spaces: spaces,
         readings: readings,
+        job_orders: jobOrders,
         recycle_bin: recycleBin,
         archived_readings: archivedReadings,
         fixed_dues: fixedDues,
@@ -4834,6 +5286,13 @@
             readings = data.readings;
             persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
           }
+          if (Array.isArray(data.job_orders)) {
+            if (!isValidJobOrderList(data.job_orders)) {
+              throw new Error('The backup contains an invalid Job Orders list.');
+            }
+            jobOrders = data.job_orders;
+            persistPmData(PM_JOB_ORDERS_STORAGE_KEY, JSON.stringify(jobOrders));
+          }
           if (Array.isArray(data.recycle_bin)) {
             recycleBin = data.recycle_bin;
             persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
@@ -4842,6 +5301,7 @@
           renderDataRegistry();
           renderSoaTable();
           renderReadingsTable();
+          renderJobOrderTable();
           renderRecycleBin();
           showToast('Data Registry successfully restored from JSON backup!', 'success');
         } catch (err) {
@@ -4872,6 +5332,7 @@
       removePmData(PM_TARIFFS_STORAGE_KEY);
       removePmData(PM_SPACES_STORAGE_KEY);
       removePmData(PM_RECYCLE_BIN_STORAGE_KEY);
+      removePmData(PM_JOB_ORDERS_STORAGE_KEY);
 
       const seed = window.soaBillingSeedData || {};
       readings = Array.isArray(seed.readings) ? JSON.parse(JSON.stringify(seed.readings)) : [];
@@ -4903,6 +5364,7 @@
       };
       spaces = JSON.parse(JSON.stringify(DEFAULT_SPACES));
       recycleBin = [];
+      jobOrders = [];
 
       persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
       persistPmData(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
@@ -4910,10 +5372,12 @@
       persistPmData(PM_TARIFFS_STORAGE_KEY, JSON.stringify(tariffs));
       persistPmData(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
       persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
+      persistPmData(PM_JOB_ORDERS_STORAGE_KEY, JSON.stringify(jobOrders));
 
       closeModal('modalResetConfirm');
       renderSoaTable();
       renderReadingsTable();
+      renderJobOrderTable();
       renderSharedDuesTables();
       renderDataRegistry();
       renderRecycleBin();
@@ -5015,10 +5479,21 @@
         recycleBin = [];
       }
 
+      try {
+        const storedJobOrders = JSON.parse(localStorage.getItem(PM_JOB_ORDERS_STORAGE_KEY) || '[]');
+        if (!isValidJobOrderList(storedJobOrders)) throw new Error('Stored Job Orders are not a valid list.');
+        jobOrders = storedJobOrders;
+      } catch (error) {
+        console.error('Could not load saved Job Orders.', error);
+        showToast('Saved Job Orders could not be loaded. Check the browser console for details.', 'danger');
+        jobOrders = [];
+      }
+
       initFormattedDateInputs();
       syncCompanyFilterDropdowns();
       renderSoaTable();
       renderReadingsTable();
+      renderJobOrderTable();
       renderSharedDuesTables();
       renderDataRegistry();
       renderRecycleBin();
