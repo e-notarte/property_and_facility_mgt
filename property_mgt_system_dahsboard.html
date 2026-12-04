@@ -996,6 +996,10 @@
       padding: 6px 8px;
     }
 
+    .job-order-add-item {
+      margin-top: 10px;
+    }
+
     .job-order-scope-cell {
       max-width: 220px;
       overflow: hidden;
@@ -2021,16 +2025,13 @@
                   </thead>
                   <tbody id="jobOrderMaterialsBody">
                     <tr><td>1</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 1 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 1 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 1 unit" maxlength="40"></td></tr>
-                    <tr><td>2</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 2 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 2 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 2 unit" maxlength="40"></td></tr>
-                    <tr><td>3</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 3 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 3 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 3 unit" maxlength="40"></td></tr>
-                    <tr><td>4</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 4 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 4 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 4 unit" maxlength="40"></td></tr>
-                    <tr><td>5</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 5 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 5 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 5 unit" maxlength="40"></td></tr>
-                    <tr><td>6</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 6 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 6 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 6 unit" maxlength="40"></td></tr>
-                    <tr><td>7</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 7 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 7 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 7 unit" maxlength="40"></td></tr>
-                    <tr><td>8</td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 8 particulars" maxlength="160"></td><td><input class="form-control-neat job-order-material-input" type="number" min="0" step="any" aria-label="Material 8 quantity"></td><td><input class="form-control-neat job-order-material-input" type="text" aria-label="Material 8 unit" maxlength="40"></td></tr>
                   </tbody>
                 </table>
               </div>
+              <button type="button" class="btn btn-outline job-order-add-item" id="addJobOrderMaterialButton"
+                onclick="addJobOrderMaterialRow()">
+                <i class="fa-solid fa-plus"></i> Add Item
+              </button>
 
               <div class="data-card-title" style="margin:18px 0 10px;">
                 <i class="fa-solid fa-signature" style="color:var(--accent);"></i>
@@ -2917,6 +2918,7 @@
     const PM_SPACES_STORAGE_KEY = 'pm_soa_spaces_v1';
     const PM_RECYCLE_BIN_STORAGE_KEY = 'pm_soa_recycle_bin_v1';
     const PM_JOB_ORDERS_STORAGE_KEY = 'pm_jo_records_v1';
+    const MAX_JOB_ORDER_MATERIALS = 10;
     const PM_CLOUD_PENDING_STORAGE_KEY = 'pm_soa_cloud_sync_pending_v1';
     const PM_SOA_ARCHIVE_STORAGE_KEY = 'pm_soa_readings_archive_v1';
     const PM_SOA_CLEANUP_MIGRATION_KEY = 'pm_soa_cleanup_migration_v1';
@@ -3487,11 +3489,74 @@
       );
     }
 
+    function updateJobOrderMaterialButtonState() {
+      const body = document.getElementById('jobOrderMaterialsBody');
+      const button = document.getElementById('addJobOrderMaterialButton');
+      if (!body || !button) return;
+      const atLimit = body.querySelectorAll('tr').length >= MAX_JOB_ORDER_MATERIALS;
+      button.disabled = atLimit;
+      button.title = atLimit ? 'Maximum of 10 material items reached' : 'Add a material or part';
+    }
+
+    function addJobOrderMaterialRow(material = {}, focus = true) {
+      const body = document.getElementById('jobOrderMaterialsBody');
+      if (!body) return;
+      const rowNumber = body.querySelectorAll('tr').length + 1;
+      if (rowNumber > MAX_JOB_ORDER_MATERIALS) {
+        updateJobOrderMaterialButtonState();
+        return;
+      }
+
+      const row = document.createElement('tr');
+      const numberCell = document.createElement('td');
+      numberCell.textContent = String(rowNumber);
+      row.appendChild(numberCell);
+
+      const fields = [
+        { type: 'text', label: 'particulars', value: material.particulars || '', maxLength: 160 },
+        { type: 'number', label: 'quantity', value: material.qty === undefined ? '' : material.qty, min: '0', step: 'any' },
+        { type: 'text', label: 'unit', value: material.unit || '', maxLength: 40 }
+      ];
+      let firstInput;
+      fields.forEach(field => {
+        const cell = document.createElement('td');
+        const input = document.createElement('input');
+        input.className = 'form-control-neat job-order-material-input';
+        input.type = field.type;
+        input.setAttribute('aria-label', `Material ${rowNumber} ${field.label}`);
+        input.value = field.value;
+        if (field.maxLength) input.maxLength = field.maxLength;
+        if (field.min !== undefined) input.min = field.min;
+        if (field.step !== undefined) input.step = field.step;
+        if (!firstInput) firstInput = input;
+        cell.appendChild(input);
+        row.appendChild(cell);
+      });
+
+      body.appendChild(row);
+      updateJobOrderMaterialButtonState();
+      if (focus) firstInput?.focus();
+    }
+
+    function resetJobOrderMaterialRows(materials) {
+      const body = document.getElementById('jobOrderMaterialsBody');
+      if (!body) return;
+      body.replaceChildren();
+      const items = Array.isArray(materials) ? materials.slice(0, MAX_JOB_ORDER_MATERIALS) : [];
+      if (items.length === 0) {
+        addJobOrderMaterialRow({}, false);
+      } else {
+        items.forEach(material => addJobOrderMaterialRow(material, false));
+      }
+      updateJobOrderMaterialButtonState();
+    }
+
     function openJobOrderForm(jobOrder) {
       const form = document.getElementById('jobOrderForm');
       const panel = document.getElementById('jobOrderFormPanel');
       if (!form || !panel) return;
       form.reset();
+      resetJobOrderMaterialRows(jobOrder?.materials);
       editingJobOrderId = jobOrder?.id || '';
 
       const title = document.getElementById('jobOrderFormTitle');
@@ -3514,13 +3579,6 @@
         document.getElementById('jobOrderRequestedBy').value = jobOrder.requested_by || '';
         document.getElementById('jobOrderCheckedBy').value = jobOrder.checked_assessed_by || '';
         document.getElementById('jobOrderApprovedBy').value = jobOrder.verified_approved_by || '';
-        const rows = document.querySelectorAll('#jobOrderMaterialsBody tr');
-        (Array.isArray(jobOrder.materials) ? jobOrder.materials : []).slice(0, rows.length).forEach((material, index) => {
-          const inputs = rows[index].querySelectorAll('input');
-          inputs[0].value = material.particulars || '';
-          inputs[1].value = material.qty === undefined ? '' : material.qty;
-          inputs[2].value = material.unit || '';
-        });
       } else {
         document.getElementById('jobOrderDate').value = tryToIsoDate(formatTodayDisplayDate());
       }
@@ -3533,6 +3591,7 @@
       const form = document.getElementById('jobOrderForm');
       const panel = document.getElementById('jobOrderFormPanel');
       if (form) form.reset();
+      resetJobOrderMaterialRows([]);
       if (panel) panel.hidden = true;
       editingJobOrderId = '';
       const title = document.getElementById('jobOrderFormTitle');
