@@ -8,6 +8,7 @@ const STORAGE_KEYS = {
   spaces: 'pm_soa_spaces_v1',
   recycleBin: 'pm_soa_recycle_bin_v1',
   jobOrders: 'pm_jo_records_v1',
+  buildingMaintenance: 'pm_building_maintenance_v1',
 };
 const PENDING_SYNC_KEY = 'pm_soa_cloud_sync_pending_v1';
 const LAST_SYNCED_STATE_KEY = 'pm_soa_last_synced_cloud_state_v1';
@@ -171,6 +172,27 @@ function isValidWorkspaceState(state) {
           )
         ))
       )
+    ))
+    && (state.buildingMaintenance === undefined || (
+      Array.isArray(state.buildingMaintenance)
+      && state.buildingMaintenance.every((record) =>
+        record
+        && typeof record === 'object'
+        && !Array.isArray(record)
+        && typeof record.id === 'string'
+        && Number.isInteger(record.source_row)
+        && typeof record.department === 'string'
+        && typeof record.maintenance_item === 'string'
+        && typeof record.frequency === 'string'
+        && typeof record.activity === 'string'
+        && typeof record.service_approach === 'string'
+        && (record.planned_date === null || typeof record.planned_date === 'string')
+        && (record.actual_date === null || typeof record.actual_date === 'string')
+        && typeof record.responsible_personnel === 'string'
+        && typeof record.status === 'string'
+        && typeof record.evaluation_rate === 'string'
+        && typeof record.remarks === 'string'
+      )
     ));
 }
 
@@ -195,6 +217,11 @@ function cacheWorkspaceState(state) {
   localStorage.setItem(STORAGE_KEYS.spaces, JSON.stringify(normalizedState.spaces));
   localStorage.setItem(STORAGE_KEYS.recycleBin, JSON.stringify(normalizedState.recycleBin));
   localStorage.setItem(STORAGE_KEYS.jobOrders, JSON.stringify(normalizedState.jobOrders));
+  if (Array.isArray(normalizedState.buildingMaintenance)) {
+    localStorage.setItem(STORAGE_KEYS.buildingMaintenance, JSON.stringify(normalizedState.buildingMaintenance));
+  } else {
+    localStorage.removeItem(STORAGE_KEYS.buildingMaintenance);
+  }
 }
 
 function hasCachedWorkspaceState() {
@@ -556,6 +583,10 @@ async function initializeCloudWorkspace() {
 
     if (baseline && !pendingLocalChanges) {
       window.pmApplyBusinessState(baseline.state);
+      if (!Array.isArray(baseline.state.buildingMaintenance)) {
+        window.pmCloudNeedsSync = true;
+        localStorage.setItem(PENDING_SYNC_KEY, 'true');
+      }
     } else if (pendingLocalChanges) {
       window.pmCloudNeedsSync = Boolean(baseline);
       window.pmCloudNeedsInitialSave = false;
@@ -584,7 +615,7 @@ async function initializeCloudWorkspace() {
           throw new Error('The dashboard could not apply the shared Supabase data.');
         }
         window.pmApplyBusinessState(record.state);
-        window.pmCloudNeedsSync = false;
+        window.pmCloudNeedsSync = !Array.isArray(record.state.buildingMaintenance);
         window.pmCloudNeedsInitialSave = false;
       }
     } else {
