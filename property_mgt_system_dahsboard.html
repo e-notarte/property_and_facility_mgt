@@ -1743,6 +1743,14 @@
               </div>
             </a>
           </li>
+          <li class="nav-item" data-view="view-building-maintenance">
+            <a href="javascript:void(0)" onclick="switchView('view-building-maintenance', this)">
+              <div class="nav-label-wrap">
+                <i class="fa-solid fa-screwdriver-wrench"></i>
+                <span>Building Maintenance</span>
+              </div>
+            </a>
+          </li>
           <li class="nav-item" data-view="view-shared-dues">
             <a href="javascript:void(0)" onclick="switchView('view-shared-dues', this)">
               <div class="nav-label-wrap">
@@ -2088,6 +2096,60 @@
                   </tr>
                 </thead>
                 <tbody id="jobOrderTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-building-maintenance" class="view-section">
+        <div class="view-header">
+          <div class="view-title-group">
+            <h2><i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent);"></i> Building Maintenance Schedule</h2>
+            <p>Recurring maintenance activities imported from PMS - Building.xlsx. Imported changes sync to the shared Supabase workspace.</p>
+          </div>
+          <div class="view-action-group">
+            <button type="button" class="btn btn-accent" onclick="document.getElementById('importBuildingMaintenanceFileInput').click()">
+              <i class="fa-solid fa-file-import"></i> Import Maintenance Schedule
+            </button>
+          </div>
+        </div>
+
+        <div class="data-card">
+          <div class="data-card-body">
+            <div class="toolbar-bar">
+              <div class="search-input-wrap">
+                <i class="fa-solid fa-search"></i>
+                <input type="search" id="buildingMaintenanceSearch" placeholder="Search equipment, activity, contractor..."
+                  oninput="renderBuildingMaintenanceTable()">
+              </div>
+              <select id="buildingMaintenanceStatusFilter" class="form-control-neat"
+                aria-label="Filter by maintenance status" onchange="renderBuildingMaintenanceTable()">
+                <option value="ALL">All statuses</option>
+                <option value="DONE">Done</option>
+                <option value="MISSING">No status recorded</option>
+              </select>
+              <span class="summary-pill" id="buildingMaintenanceSummary">0 activities</span>
+            </div>
+            <p id="buildingMaintenanceStatusSummary" style="color:var(--text-muted); margin:0 0 14px;"></p>
+            <div tabindex="0" role="region" aria-labelledby="buildingMaintenanceTableCaption" class="table-wrapper">
+              <table class="data-table">
+                <caption id="buildingMaintenanceTableCaption" class="visually-hidden">Building Maintenance Schedule</caption>
+                <thead>
+                  <tr>
+                    <th>Maintenance Item</th>
+                    <th>Frequency</th>
+                    <th>Activity</th>
+                    <th>Service Approach</th>
+                    <th>Planned Date</th>
+                    <th>Actual Date</th>
+                    <th>Responsible Personnel</th>
+                    <th>Status</th>
+                    <th>Evaluation Rate</th>
+                    <th>Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="buildingMaintenanceTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -2511,7 +2573,7 @@
                   to Seed Data</div>
               </div>
               <div class="data-card-body" style="font-size:0.83rem;">
-                <p style="color:var(--text-muted); margin-bottom:14px;">Clear modified workspace data, including Job Orders, and restore the original Statement of Account.xlsx seed baseline.</p>
+                <p style="color:var(--text-muted); margin-bottom:14px;">Clear modified workspace data, including the Building Maintenance Schedule, and restore the original Statement of Account seed baseline.</p>
                 <button type="button" class="btn btn-outline" style="color:var(--danger); border-color:#fca5a5;"
                   onclick="confirmResetSeedData()"><i class="fa-solid fa-trash-can"></i> Restore Factory Seed</button>
               </div>
@@ -2538,6 +2600,10 @@
                 <div
                   style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
                   <span>Job Orders Stored:</span> <strong id="regStorageJobOrdersCount">0</strong>
+                </div>
+                <div
+                  style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+                  <span>Building Maintenance Activities:</span> <strong id="regStorageBuildingMaintenanceCount">0</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between; padding:6px 0;">
                   <span>LocalStorage Footprint:</span> <strong id="regStorageSize">0 KB</strong>
@@ -2909,6 +2975,8 @@
   <!-- HIDDEN FILE INPUT FOR IMPORT -->
   <input type="file" id="importRegistryFileInput" accept=".json" style="display:none;"
     onchange="importRegistryJSON(event)">
+  <input type="file" id="importBuildingMaintenanceFileInput" accept=".json,application/json" style="display:none;"
+    onchange="importBuildingMaintenanceJSON(event)">
 
   <script>
     const PM_SOA_STORAGE_KEY = 'pm_soa_readings_v1';
@@ -2918,6 +2986,7 @@
     const PM_SPACES_STORAGE_KEY = 'pm_soa_spaces_v1';
     const PM_RECYCLE_BIN_STORAGE_KEY = 'pm_soa_recycle_bin_v1';
     const PM_JOB_ORDERS_STORAGE_KEY = 'pm_jo_records_v1';
+    const PM_BUILDING_MAINTENANCE_STORAGE_KEY = 'pm_building_maintenance_v1';
     const MAX_JOB_ORDER_MATERIALS = 10;
     const PM_CLOUD_PENDING_STORAGE_KEY = 'pm_soa_cloud_sync_pending_v1';
     const PM_SOA_ARCHIVE_STORAGE_KEY = 'pm_soa_readings_archive_v1';
@@ -2958,6 +3027,7 @@
       localStorage.setItem(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
       localStorage.setItem(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
       localStorage.setItem(PM_JOB_ORDERS_STORAGE_KEY, JSON.stringify(jobOrders));
+      localStorage.setItem(PM_BUILDING_MAINTENANCE_STORAGE_KEY, JSON.stringify(buildingMaintenance));
       localStorage.setItem(PM_CLOUD_PENDING_STORAGE_KEY, 'true');
       window.pmBusinessDataRevision = ++pmBusinessDataRevision;
       window.queuePropertyManagementCloudSave?.();
@@ -2991,6 +3061,7 @@
     let spaces = [];
     let recycleBin = [];
     let jobOrders = [];
+    let buildingMaintenance = [];
     let fixedDues = [];
     let costAverages = [];
     let pendingSoaDelete = '';
@@ -3003,12 +3074,16 @@
       tariffs,
       spaces,
       recycleBin,
-      jobOrders
+      jobOrders,
+      buildingMaintenance
     });
 
     window.pmApplyBusinessState = (state) => {
       if (state.jobOrders !== undefined && !isValidJobOrderList(state.jobOrders)) {
         throw new Error('Supabase returned an invalid Job Orders list.');
+      }
+      if (state.buildingMaintenance !== undefined && !isValidBuildingMaintenanceList(state.buildingMaintenance)) {
+        throw new Error('Supabase returned an invalid Building Maintenance list.');
       }
       readings = state.readings;
       companyDirectory = state.companies;
@@ -3017,9 +3092,16 @@
       spaces = state.spaces;
       recycleBin = Array.isArray(state.recycleBin) ? state.recycleBin : [];
       jobOrders = Array.isArray(state.jobOrders) ? state.jobOrders : [];
+      buildingMaintenance = Array.isArray(state.buildingMaintenance)
+        ? state.buildingMaintenance
+        : buildingMaintenance;
+      if (state.buildingMaintenance === undefined && window.pmCloudReady) {
+        persistPmData(PM_BUILDING_MAINTENANCE_STORAGE_KEY, JSON.stringify(buildingMaintenance));
+      }
       renderSoaTable();
       renderReadingsTable();
       renderJobOrderTable();
+      renderBuildingMaintenanceTable();
       renderSharedDuesTables();
       renderDataRegistry();
       renderRecycleBin();
@@ -3234,6 +3316,8 @@
         renderDataRegistry();
       } else if (viewId === 'view-job-orders') {
         renderJobOrderTable();
+      } else if (viewId === 'view-building-maintenance') {
+        renderBuildingMaintenanceTable();
       } else if (viewId === 'view-recycle-bin') {
         renderRecycleBin();
       }
@@ -3486,6 +3570,27 @@
           Array.isArray(record.materials)
           && record.materials.every(material => material && typeof material === 'object' && !Array.isArray(material))
         ))
+      );
+    }
+
+    function isValidBuildingMaintenanceList(value) {
+      return Array.isArray(value) && value.every(record =>
+        record
+        && typeof record === 'object'
+        && !Array.isArray(record)
+        && typeof record.id === 'string'
+        && Number.isInteger(record.source_row)
+        && typeof record.department === 'string'
+        && typeof record.maintenance_item === 'string'
+        && typeof record.frequency === 'string'
+        && typeof record.activity === 'string'
+        && typeof record.service_approach === 'string'
+        && (record.planned_date === null || typeof record.planned_date === 'string')
+        && (record.actual_date === null || typeof record.actual_date === 'string')
+        && typeof record.responsible_personnel === 'string'
+        && typeof record.status === 'string'
+        && typeof record.evaluation_rate === 'string'
+        && typeof record.remarks === 'string'
       );
     }
 
@@ -3748,6 +3853,55 @@
           </tr>
         `;
       }).join('');
+    }
+
+    function renderBuildingMaintenanceTable() {
+      const tbody = document.getElementById('buildingMaintenanceTableBody');
+      if (!tbody) return;
+
+      const query = String(document.getElementById('buildingMaintenanceSearch')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('buildingMaintenanceStatusFilter')?.value || 'ALL';
+      const completedCount = buildingMaintenance.filter(record => record.status.trim().toLowerCase() === 'done').length;
+      const noStatusCount = buildingMaintenance.filter(record => !record.status.trim()).length;
+      const filtered = buildingMaintenance.filter(record => {
+        const searchable = [
+          record.maintenance_item,
+          record.frequency,
+          record.activity,
+          record.service_approach,
+          record.responsible_personnel,
+          record.status,
+          record.remarks
+        ].join(' ').toLowerCase();
+        const matchesStatus = statusFilter === 'ALL'
+          || (statusFilter === 'DONE' && record.status.trim().toLowerCase() === 'done')
+          || (statusFilter === 'MISSING' && !record.status.trim());
+        return searchable.includes(query) && matchesStatus;
+      });
+
+      document.getElementById('buildingMaintenanceSummary').textContent =
+        `${filtered.length} of ${buildingMaintenance.length} activities`;
+      document.getElementById('buildingMaintenanceStatusSummary').textContent =
+        `${completedCount} marked done · ${noStatusCount} with no status recorded`;
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">No maintenance activities match your search.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(record => `
+        <tr>
+          <td><strong>${escapeHtml(record.maintenance_item || '—')}</strong></td>
+          <td>${escapeHtml(record.frequency || '—')}</td>
+          <td>${escapeHtml(record.activity || '—')}</td>
+          <td>${escapeHtml(record.service_approach || '—')}</td>
+          <td>${escapeHtml(formatDisplayDate(record.planned_date))}</td>
+          <td>${escapeHtml(formatDisplayDate(record.actual_date))}</td>
+          <td>${escapeHtml(record.responsible_personnel || '—')}</td>
+          <td>${escapeHtml(record.status || 'Not recorded')}</td>
+          <td>${escapeHtml(record.evaluation_rate || '—')}</td>
+          <td style="white-space:pre-line;">${escapeHtml(record.remarks || '—')}</td>
+        </tr>
+      `).join('');
     }
 
     function renderRecycleBin() {
@@ -5060,6 +5214,7 @@
       const meterCount = meters.length;
       const tenantCount = Object.keys(companyDirectory).length;
       const jobOrderCount = jobOrders.length;
+      const buildingMaintenanceCount = buildingMaintenance.length;
 
       let totalBytes = 0;
       for (let i = 0; i < localStorage.length; i++) {
@@ -5074,6 +5229,7 @@
       document.getElementById('regStorageMetersCount').textContent = meterCount.toLocaleString();
       document.getElementById('regStorageTenantsCount').textContent = tenantCount.toLocaleString();
       document.getElementById('regStorageJobOrdersCount').textContent = jobOrderCount.toLocaleString();
+      document.getElementById('regStorageBuildingMaintenanceCount').textContent = buildingMaintenanceCount.toLocaleString();
       document.getElementById('regStorageSize').textContent = `${kb} KB`;
     }
 
@@ -5298,6 +5454,7 @@
         spaces: spaces,
         readings: readings,
         job_orders: jobOrders,
+        building_maintenance: buildingMaintenance,
         recycle_bin: recycleBin,
         archived_readings: archivedReadings,
         fixed_dues: fixedDues,
@@ -5352,6 +5509,13 @@
             jobOrders = data.job_orders;
             persistPmData(PM_JOB_ORDERS_STORAGE_KEY, JSON.stringify(jobOrders));
           }
+          if (Array.isArray(data.building_maintenance)) {
+            if (!isValidBuildingMaintenanceList(data.building_maintenance)) {
+              throw new Error('The backup contains an invalid Building Maintenance list.');
+            }
+            buildingMaintenance = data.building_maintenance;
+            persistPmData(PM_BUILDING_MAINTENANCE_STORAGE_KEY, JSON.stringify(buildingMaintenance));
+          }
           if (Array.isArray(data.recycle_bin)) {
             recycleBin = data.recycle_bin;
             persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
@@ -5361,6 +5525,7 @@
           renderSoaTable();
           renderReadingsTable();
           renderJobOrderTable();
+          renderBuildingMaintenanceTable();
           renderRecycleBin();
           showToast('Data Registry successfully restored from JSON backup!', 'success');
         } catch (err) {
@@ -5369,6 +5534,47 @@
       };
       reader.readAsText(file);
       event.target.value = '';
+    }
+
+    function importBuildingMaintenanceJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          const records = data?.building_maintenance;
+          if (!isValidBuildingMaintenanceList(records)) {
+            throw new Error('The import file does not contain a valid building_maintenance list.');
+          }
+          if (new Set(records.map(record => record.id)).size !== records.length) {
+            throw new Error('The import contains duplicate maintenance record IDs.');
+          }
+          if (buildingMaintenance.length > 0
+            && !confirm(`Replace the ${buildingMaintenance.length} existing maintenance activities with ${records.length} imported activities?`)) {
+            return;
+          }
+
+          buildingMaintenance = records;
+          persistPmData(PM_BUILDING_MAINTENANCE_STORAGE_KEY, JSON.stringify(buildingMaintenance));
+          renderBuildingMaintenanceTable();
+          renderDataRegistry();
+          showToast(window.pmCloudReady
+            ? `${records.length} maintenance activities imported and queued for Supabase sync.`
+            : `${records.length} maintenance activities imported on this browser. Sign in with Supabase to sync.`,
+          window.pmCloudReady ? 'success' : 'warning');
+        } catch (error) {
+          console.error('Could not import the Building Maintenance schedule.', error);
+          showToast(`Building Maintenance import failed: ${error.message}`, 'danger');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.onerror = () => {
+        showToast('The Building Maintenance import file could not be read.', 'danger');
+        event.target.value = '';
+      };
+      reader.readAsText(file);
     }
 
     function exportMetersCSV() {
@@ -5392,6 +5598,7 @@
       removePmData(PM_SPACES_STORAGE_KEY);
       removePmData(PM_RECYCLE_BIN_STORAGE_KEY);
       removePmData(PM_JOB_ORDERS_STORAGE_KEY);
+      removePmData(PM_BUILDING_MAINTENANCE_STORAGE_KEY);
 
       const seed = window.soaBillingSeedData || {};
       readings = Array.isArray(seed.readings) ? JSON.parse(JSON.stringify(seed.readings)) : [];
@@ -5424,6 +5631,7 @@
       spaces = JSON.parse(JSON.stringify(DEFAULT_SPACES));
       recycleBin = [];
       jobOrders = [];
+      buildingMaintenance = [];
 
       persistPmData(PM_SOA_STORAGE_KEY, JSON.stringify(readings));
       persistPmData(PM_COMPANIES_STORAGE_KEY, JSON.stringify(companyDirectory));
@@ -5432,11 +5640,13 @@
       persistPmData(PM_SPACES_STORAGE_KEY, JSON.stringify(spaces));
       persistPmData(PM_RECYCLE_BIN_STORAGE_KEY, JSON.stringify(recycleBin));
       persistPmData(PM_JOB_ORDERS_STORAGE_KEY, JSON.stringify(jobOrders));
+      persistPmData(PM_BUILDING_MAINTENANCE_STORAGE_KEY, JSON.stringify(buildingMaintenance));
 
       closeModal('modalResetConfirm');
       renderSoaTable();
       renderReadingsTable();
       renderJobOrderTable();
+      renderBuildingMaintenanceTable();
       renderSharedDuesTables();
       renderDataRegistry();
       renderRecycleBin();
@@ -5548,11 +5758,24 @@
         jobOrders = [];
       }
 
+      try {
+        const storedBuildingMaintenance = JSON.parse(localStorage.getItem(PM_BUILDING_MAINTENANCE_STORAGE_KEY) || 'null');
+        if (storedBuildingMaintenance !== null && !isValidBuildingMaintenanceList(storedBuildingMaintenance)) {
+          throw new Error('Stored Building Maintenance data is not a valid list.');
+        }
+        buildingMaintenance = storedBuildingMaintenance || [];
+      } catch (error) {
+        console.error('Could not load saved Building Maintenance data.', error);
+        showToast('Saved Building Maintenance data could not be loaded. Check the browser console for details.', 'danger');
+        buildingMaintenance = [];
+      }
+
       initFormattedDateInputs();
       syncCompanyFilterDropdowns();
       renderSoaTable();
       renderReadingsTable();
       renderJobOrderTable();
+      renderBuildingMaintenanceTable();
       renderSharedDuesTables();
       renderDataRegistry();
       renderRecycleBin();
