@@ -26,4 +26,6 @@ cd property_and_facility_mgt
 
 The dashboard imports this browser's saved business data only when the shared workspace has no row yet. Supabase is authoritative thereafter. Open dashboards receive shared changes through Realtime and periodically check for updates as a fallback. The last confirmed cloud snapshot and pending edits are retained locally so an authenticated user can reopen the dashboard offline and retry changes when the connection returns. If the cloud version changed while this device was offline, syncing is blocked to prevent overwriting newer shared data. The publishable key is intended for browser use; never use a service-role key in the app.
 
+The Building Maintenance Schedule is a separate registry from Job Orders. Import a JSON payload containing a `building_maintenance` array from the schedule view; the imported records are saved with the shared workspace state, sync for authenticated Supabase users, and are included in registry backups. The schedule remains empty until an authorized user imports its data.
+
 Deleted SOAs and their meter readings, meters, and tenants are kept in the Recycle Bin. Restores, permanent deletions, and the Recycle Bin contents sync as part of the shared `property_management_state` record.
