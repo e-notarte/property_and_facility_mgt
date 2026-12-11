@@ -1587,10 +1587,248 @@
       border-left: 4px solid #38bdf8;
     }
 
+    /* BUILDING MAINTENANCE KPI PRINTABLE REPORT */
+    #modalBuildingMaintenanceReport .modal-box {
+      max-width: 1120px;
+      width: 96%;
+      max-height: 94vh;
+    }
+
+    .bm-kpi-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 20px 24px 18px;
+      font: 11.5px/1.35 'Poppins', Arial, sans-serif;
+    }
+
+    .bm-kpi-letterhead {
+      position: relative;
+      margin-bottom: 10px;
+      padding-top: 2px;
+    }
+
+    .bm-kpi-header-art {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 32px;
+      object-fit: cover;
+    }
+
+    .bm-kpi-logo {
+      display: block;
+      height: 44px;
+      width: auto;
+      margin-top: 6px;
+    }
+
+    .bm-kpi-title-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 2px solid #1E355F;
+    }
+
+    .bm-kpi-title-bar h1 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #1E355F;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .bm-kpi-title-bar p {
+      font-size: 0.72rem;
+      color: #475569;
+      margin: 2px 0 0;
+    }
+
+    .bm-kpi-meta {
+      text-align: right;
+      font-size: 0.72rem;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    .bm-kpi-meta strong {
+      color: #1E355F;
+    }
+
+    .bm-kpi-cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .bm-kpi-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-top: 3px solid #1E355F;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .bm-kpi-card.is-actual {
+      border-top-color: #16a34a;
+    }
+
+    .bm-kpi-card.is-rate {
+      border-top-color: #d97706;
+    }
+
+    .bm-kpi-card.is-remaining {
+      border-top-color: #dc2626;
+    }
+
+    .bm-kpi-card-label {
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    .bm-kpi-card-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #1E355F;
+      line-height: 1.15;
+    }
+
+    .bm-kpi-card.is-actual .bm-kpi-card-value {
+      color: #16a34a;
+    }
+
+    .bm-kpi-card.is-rate .bm-kpi-card-value {
+      color: #d97706;
+    }
+
+    .bm-kpi-card.is-remaining .bm-kpi-card-value {
+      color: #dc2626;
+    }
+
+    .bm-kpi-card-sub {
+      font-size: 0.66rem;
+      color: #64748b;
+      margin-top: 3px;
+    }
+
+    .bm-kpi-summary-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: #334155;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+    }
+
+    .bm-kpi-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.69rem;
+      margin-bottom: 14px;
+    }
+
+    .bm-kpi-table th {
+      background: #1E355F;
+      color: #ffffff;
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 7px;
+      border: 1px solid #1E355F;
+      border-bottom: 2px solid #FCAE16;
+      white-space: nowrap;
+    }
+
+    .bm-kpi-table td {
+      padding: 6px 7px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+      color: #0f172a;
+    }
+
+    .bm-kpi-table tbody tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .bm-kpi-status-done {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      font-weight: 600;
+      font-size: 0.64rem;
+    }
+
+    .bm-kpi-status-pending {
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .bm-kpi-timing-delayed {
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    .bm-kpi-timing-ontime {
+      color: #16a34a;
+      font-weight: 600;
+    }
+
+    .bm-kpi-signoffs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 18px;
+      padding-top: 8px;
+      font-size: 0.7rem;
+      color: #1e293b;
+    }
+
+    .bm-kpi-signoff-box .bm-kpi-signoff-label {
+      color: #475569;
+      margin-bottom: 26px;
+    }
+
+    .bm-kpi-signoff-box .bm-kpi-signoff-line {
+      border-bottom: 1px solid #334155;
+      margin-bottom: 4px;
+    }
+
+    .bm-kpi-footer-art {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 22px;
+      object-fit: cover;
+      margin-top: 14px;
+    }
+
     @media print {
       @page {
         size: A4 portrait;
         margin: 1in;
+      }
+
+      @page maintenance-kpi {
+        size: A4 landscape;
+        margin: 0.45in;
       }
 
       html,
@@ -1604,13 +1842,68 @@
         visibility: hidden;
       }
 
-      body > *:not(#modalSoaSlip) {
+      body:not(.print-maintenance-kpi) > *:not(#modalSoaSlip) {
         display: none !important;
       }
 
-      #modalSoaSlip,
-      #modalSoaSlip * {
+      body.print-maintenance-kpi > *:not(#modalBuildingMaintenanceReport) {
+        display: none !important;
+      }
+
+      body:not(.print-maintenance-kpi) #modalSoaSlip,
+      body:not(.print-maintenance-kpi) #modalSoaSlip * {
         visibility: visible;
+      }
+
+      body.print-maintenance-kpi #modalBuildingMaintenanceReport,
+      body.print-maintenance-kpi #modalBuildingMaintenanceReport * {
+        visibility: visible;
+      }
+
+      body.print-maintenance-kpi #modalBuildingMaintenanceReport {
+        position: absolute !important;
+        inset: 0;
+        display: block !important;
+        width: 100%;
+        background: #ffffff;
+        padding: 0;
+        overflow: visible !important;
+      }
+
+      body.print-maintenance-kpi #modalBuildingMaintenanceReport .modal-box {
+        width: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        margin: 0;
+        overflow: visible !important;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        transform: none;
+      }
+
+      body.print-maintenance-kpi #modalBuildingMaintenanceReport .modal-body,
+      body.print-maintenance-kpi #buildingMaintenanceReportContainer {
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+
+      body.print-maintenance-kpi .bm-kpi-sheet {
+        page: maintenance-kpi;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        width: 100%;
+      }
+
+      body.print-maintenance-kpi .bm-kpi-table thead {
+        display: table-header-group;
+      }
+
+      body.print-maintenance-kpi .bm-kpi-table tr,
+      body.print-maintenance-kpi .bm-kpi-cards,
+      body.print-maintenance-kpi .bm-kpi-signoffs {
+        break-inside: avoid;
       }
 
       #modalSoaSlip {
@@ -2156,6 +2449,9 @@
             <p>Recurring maintenance activities imported from PMS - Building.xlsx. Imported changes sync to the shared Supabase workspace.</p>
           </div>
           <div class="view-action-group">
+            <button type="button" class="btn btn-primary" onclick="openBuildingMaintenanceKpiReport()">
+              <i class="fa-solid fa-print"></i> Print KPI Report
+            </button>
             <button type="button" class="btn btn-accent" onclick="document.getElementById('importBuildingMaintenanceFileInput').click()">
               <i class="fa-solid fa-file-import"></i> Import Maintenance Schedule
             </button>
@@ -3068,6 +3364,24 @@
     </div>
   </div>
 
+  <!-- MODAL: PRINTABLE BUILDING MAINTENANCE KPI REPORT -->
+  <div class="modal-overlay" id="modalBuildingMaintenanceReport">
+    <div class="modal-box">
+      <div class="modal-header no-print">
+        <h3><i class="fa-solid fa-file-contract" style="color:var(--accent);"></i> Building Maintenance KPI Attachment</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modalBuildingMaintenanceReport')"
+          aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="buildingMaintenanceReportContainer"></div>
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modalBuildingMaintenanceReport')">Close</button>
+        <button type="button" class="btn btn-primary" onclick="printBuildingMaintenanceKpiReport()">
+          <i class="fa-solid fa-print"></i> Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONFIRM FACTORY RESET -->
   <div class="modal-overlay" id="modalResetConfirm">
     <div class="modal-box" style="max-width:480px;">
@@ -3469,10 +3783,18 @@
     }
 
     function openModal(id) {
+      if (id === 'modalBuildingMaintenanceReport') {
+        document.body.classList.add('print-maintenance-kpi');
+      } else if (id === 'modalSoaSlip') {
+        document.body.classList.remove('print-maintenance-kpi');
+      }
       document.getElementById(id)?.classList.add('open');
     }
 
     function closeModal(id) {
+      if (id === 'modalBuildingMaintenanceReport') {
+        document.body.classList.remove('print-maintenance-kpi');
+      }
       document.getElementById(id)?.classList.remove('open');
     }
 
@@ -4224,6 +4546,197 @@
           </tr>
         `;
       }).join('');
+    }
+
+    function openBuildingMaintenanceKpiReport() {
+      const container = document.getElementById('buildingMaintenanceReportContainer');
+      if (!container) return;
+
+      const query = String(document.getElementById('buildingMaintenanceSearch')?.value || '').trim().toLowerCase();
+      const rawQuery = String(document.getElementById('buildingMaintenanceSearch')?.value || '').trim();
+      const statusSelect = document.getElementById('buildingMaintenanceStatusFilter');
+      const statusFilter = statusSelect?.value || 'ALL';
+      const statusLabel = statusSelect?.selectedOptions?.[0]?.textContent || 'All statuses';
+      const monthSelect = document.getElementById('buildingMaintenanceMonthFilter');
+      const monthFilter = monthSelect?.value || 'ALL';
+      const periodLabel = monthFilter === 'ALL'
+        ? 'All Months'
+        : (monthSelect?.selectedOptions?.[0]?.textContent || monthFilter);
+
+      const targetRecords = monthFilter === 'ALL'
+        ? buildingMaintenance
+        : buildingMaintenance.filter(record =>
+            (tryToIsoDate(record.planned_date || '') || '').slice(0, 7) === monthFilter
+          );
+      const actualRecords = (monthFilter === 'ALL' ? buildingMaintenance : targetRecords).filter(record =>
+        Boolean(tryToIsoDate(record.actual_date || ''))
+        || record.status.trim().toLowerCase() === 'done'
+      );
+
+      const targetCount = targetRecords.length;
+      const actualCount = actualRecords.length;
+      const completionRate = targetCount > 0 ? Math.round((actualCount / targetCount) * 100) : 0;
+      const remainingCount = Math.max(targetCount - actualCount, 0);
+
+      const completedAllCount = buildingMaintenance.filter(record =>
+        Boolean(tryToIsoDate(record.actual_date || ''))
+        || record.status.trim().toLowerCase() === 'done'
+      ).length;
+      const noStatusAllCount = buildingMaintenance.filter(record =>
+        !tryToIsoDate(record.actual_date || '') && !record.status.trim()
+      ).length;
+
+      const filtered = buildingMaintenance.filter(record => {
+        const searchable = [
+          record.maintenance_item,
+          record.frequency,
+          record.activity,
+          record.service_approach,
+          record.responsible_personnel,
+          record.status,
+          record.remarks
+        ].join(' ').toLowerCase();
+        const isCompleted = Boolean(tryToIsoDate(record.actual_date || ''))
+          || record.status.trim().toLowerCase() === 'done';
+        const matchesStatus = statusFilter === 'ALL'
+          || (statusFilter === 'DONE' && isCompleted)
+          || (statusFilter === 'MISSING' && !record.status.trim() && !record.actual_date);
+        const plannedMonth = (tryToIsoDate(record.planned_date || '') || '').slice(0, 7);
+        const actualMonth = (tryToIsoDate(record.actual_date || '') || '').slice(0, 7);
+        const matchesMonth = monthFilter === 'ALL'
+          || plannedMonth === monthFilter
+          || actualMonth === monthFilter;
+        return searchable.includes(query) && matchesStatus && matchesMonth;
+      }).sort((a, b) => {
+        if (a.id === latestBuildingMaintenanceId) return -1;
+        if (b.id === latestBuildingMaintenanceId) return 1;
+        return (Number(b.source_row) || 0) - (Number(a.source_row) || 0);
+      });
+
+      const generatedDate = formatTodayDisplayDate();
+      const preparedBy = window.pmUserEmail || sessionStorage.getItem('property-management-email') || 'Property & Facility Admin';
+
+      const rowsHtml = filtered.length === 0
+        ? '<tr><td colspan="10" style="text-align:center; padding:18px; color:#64748b;">No maintenance activities match the selected filters.</td></tr>'
+        : filtered.map(record => {
+            const schedulePerformance = getBuildingMaintenanceSchedulePerformance(record);
+            const timingClass = schedulePerformance.delayed
+              ? 'bm-kpi-timing-delayed'
+              : schedulePerformance.label === 'On time' ? 'bm-kpi-timing-ontime' : '';
+            const isDone = Boolean(tryToIsoDate(record.actual_date || ''))
+              || record.status.trim().toLowerCase() === 'done';
+            const statusHtml = isDone
+              ? '<span class="bm-kpi-status-done">Done</span>'
+              : `<span class="bm-kpi-status-pending">${escapeHtml(record.status || 'Not recorded')}</span>`;
+            return `
+              <tr>
+                <td><strong>${escapeHtml(record.maintenance_item || '—')}</strong></td>
+                <td>${escapeHtml(record.frequency || '—')}</td>
+                <td>${escapeHtml(record.activity || '—')}</td>
+                <td>${escapeHtml(record.service_approach || '—')}</td>
+                <td style="white-space:nowrap;">${escapeHtml(formatDisplayDate(record.planned_date))}</td>
+                <td style="white-space:nowrap;">${escapeHtml(formatDisplayDate(record.actual_date))}</td>
+                <td>${escapeHtml(record.responsible_personnel || '—')}</td>
+                <td style="white-space:nowrap;">${statusHtml}</td>
+                <td style="white-space:nowrap;"><span class="${timingClass}">${escapeHtml(schedulePerformance.label)}</span></td>
+                <td style="white-space:pre-line;">${escapeHtml(record.remarks || '—')}</td>
+              </tr>
+            `;
+          }).join('');
+
+      container.innerHTML = `
+        <div class="bm-kpi-sheet">
+          <div class="bm-kpi-letterhead">
+            <img class="bm-kpi-header-art" src="./header.png" alt="" onerror="this.style.display='none'">
+            <img class="bm-kpi-logo" src="./RII_Logo.png" alt="R-II Builders" onerror="this.style.display='none'">
+          </div>
+
+          <div class="bm-kpi-title-bar">
+            <div>
+              <h1>Building Maintenance Schedule &mdash; KPI Report</h1>
+              <p>Property &amp; Facility Management &bull; Recurring Preventive Maintenance Attachment</p>
+            </div>
+            <div class="bm-kpi-meta">
+              <div><strong>Period:</strong> ${escapeHtml(periodLabel)}</div>
+              <div><strong>Status Filter:</strong> ${escapeHtml(statusLabel)}${rawQuery ? ` &bull; <strong>Search:</strong> &ldquo;${escapeHtml(rawQuery)}&rdquo;` : ''}</div>
+              <div><strong>Date Generated:</strong> ${escapeHtml(generatedDate)}</div>
+            </div>
+          </div>
+
+          <div class="bm-kpi-cards">
+            <div class="bm-kpi-card">
+              <div class="bm-kpi-card-label">Monthly Target</div>
+              <div class="bm-kpi-card-value">${targetCount.toLocaleString()}</div>
+              <div class="bm-kpi-card-sub">${monthFilter === 'ALL' ? 'Planned activities' : `Target for ${escapeHtml(periodLabel)}`}</div>
+            </div>
+            <div class="bm-kpi-card is-actual">
+              <div class="bm-kpi-card-label">Actual Completion</div>
+              <div class="bm-kpi-card-value">${actualCount.toLocaleString()}</div>
+              <div class="bm-kpi-card-sub">${actualCount.toLocaleString()} marked done</div>
+            </div>
+            <div class="bm-kpi-card is-rate">
+              <div class="bm-kpi-card-label">Completion Rate</div>
+              <div class="bm-kpi-card-value">${completionRate}%</div>
+              <div class="bm-kpi-card-sub">${actualCount.toLocaleString()} completed of ${targetCount.toLocaleString()} target</div>
+            </div>
+            <div class="bm-kpi-card is-remaining">
+              <div class="bm-kpi-card-label">Remaining / Overdue</div>
+              <div class="bm-kpi-card-value">${remainingCount.toLocaleString()}</div>
+              <div class="bm-kpi-card-sub">${remainingCount.toLocaleString()} remaining</div>
+            </div>
+          </div>
+
+          <div class="bm-kpi-summary-line">
+            <span><strong>Showing:</strong> ${filtered.length.toLocaleString()} of ${buildingMaintenance.length.toLocaleString()} activities</span>
+            <span><strong>Overall Schedule:</strong> ${completedAllCount.toLocaleString()} marked done &middot; ${noStatusAllCount.toLocaleString()} with no status recorded</span>
+          </div>
+
+          <table class="bm-kpi-table">
+            <thead>
+              <tr>
+                <th>Maintenance Item</th>
+                <th>Frequency</th>
+                <th>Activity</th>
+                <th>Service Approach</th>
+                <th>Planned Date</th>
+                <th>Actual Date</th>
+                <th>Responsible Personnel</th>
+                <th>Status</th>
+                <th>Schedule Performance</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <div class="bm-kpi-signoffs">
+            <div class="bm-kpi-signoff-box">
+              <div class="bm-kpi-signoff-label">Prepared by:</div>
+              <div class="bm-kpi-signoff-line"></div>
+              <strong>${escapeHtml(preparedBy)}</strong><br>Building Maintenance / Property Admin
+            </div>
+            <div class="bm-kpi-signoff-box">
+              <div class="bm-kpi-signoff-label">Reviewed by:</div>
+              <div class="bm-kpi-signoff-line"></div>
+              <strong>Clarisa P. Lasam</strong><br>Admin Supervisor
+            </div>
+            <div class="bm-kpi-signoff-box">
+              <div class="bm-kpi-signoff-label">Noted by:</div>
+              <div class="bm-kpi-signoff-line"></div>
+              <strong>Ruth Ginah A. Makawili</strong><br>HRAD Manager
+            </div>
+          </div>
+
+          <img class="bm-kpi-footer-art" src="./bottom.png" alt="" onerror="this.style.display='none'">
+        </div>
+      `;
+
+      openModal('modalBuildingMaintenanceReport');
+    }
+
+    function printBuildingMaintenanceKpiReport() {
+      document.body.classList.add('print-maintenance-kpi');
+      window.print();
     }
 
     function renderRecycleBin() {
