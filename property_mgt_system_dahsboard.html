@@ -2925,6 +2925,80 @@
     </div>
   </div>
 
+  <!-- MODAL: EDIT BUILDING MAINTENANCE ROW -->
+  <div class="modal-overlay" id="modalEditBuildingMaintenance">
+    <div class="modal-box" style="max-width:760px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent);"></i> Edit Building Maintenance Record</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modalEditBuildingMaintenance')"
+          aria-label="Close">&times;</button>
+      </div>
+      <form id="formEditBuildingMaintenance" onsubmit="saveBuildingMaintenanceRow(event)">
+        <input type="hidden" id="buildingMaintenanceEditId" value="">
+        <div class="modal-body">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="buildingMaintenanceDepartment">Department *</label>
+              <input type="text" id="buildingMaintenanceDepartment" required class="form-control-neat">
+            </div>
+            <div class="form-group">
+              <label for="buildingMaintenanceItem">Maintenance Item *</label>
+              <input type="text" id="buildingMaintenanceItem" required class="form-control-neat">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="buildingMaintenanceFrequency">Frequency *</label>
+              <input type="text" id="buildingMaintenanceFrequency" required class="form-control-neat">
+            </div>
+            <div class="form-group">
+              <label for="buildingMaintenanceActivity">Activity *</label>
+              <input type="text" id="buildingMaintenanceActivity" required class="form-control-neat">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:14px;">
+            <label for="buildingMaintenanceServiceApproach">Service Approach *</label>
+            <input type="text" id="buildingMaintenanceServiceApproach" required class="form-control-neat">
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="buildingMaintenancePlannedDate">Planned Date</label>
+              <input type="date" id="buildingMaintenancePlannedDate" class="form-control-neat">
+            </div>
+            <div class="form-group">
+              <label for="buildingMaintenanceActualDate">Actual Date</label>
+              <input type="date" id="buildingMaintenanceActualDate" class="form-control-neat">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="buildingMaintenancePersonnel">Responsible Personnel *</label>
+              <input type="text" id="buildingMaintenancePersonnel" required class="form-control-neat">
+            </div>
+            <div class="form-group">
+              <label for="buildingMaintenanceStatus">Status</label>
+              <input type="text" id="buildingMaintenanceStatus" class="form-control-neat">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="buildingMaintenanceEvaluationRate">Evaluation Rate</label>
+              <input type="text" id="buildingMaintenanceEvaluationRate" class="form-control-neat">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="buildingMaintenanceRemarks">Remarks</label>
+            <textarea id="buildingMaintenanceRemarks" class="form-control-neat" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('modalEditBuildingMaintenance')">Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: CONFIRM FACTORY RESET -->
   <div class="modal-overlay" id="modalResetConfirm">
     <div class="modal-box" style="max-width:480px;">
@@ -3863,25 +3937,45 @@
         return;
       }
 
-      const status = prompt('Maintenance status:', record.status || '');
-      if (status === null) return;
+      document.getElementById('buildingMaintenanceEditId').value = record.id;
+      document.getElementById('buildingMaintenanceDepartment').value = record.department || '';
+      document.getElementById('buildingMaintenanceItem').value = record.maintenance_item || '';
+      document.getElementById('buildingMaintenanceFrequency').value = record.frequency || '';
+      document.getElementById('buildingMaintenanceActivity').value = record.activity || '';
+      document.getElementById('buildingMaintenanceServiceApproach').value = record.service_approach || '';
+      document.getElementById('buildingMaintenancePlannedDate').value = record.planned_date || '';
+      document.getElementById('buildingMaintenanceActualDate').value = record.actual_date || '';
+      document.getElementById('buildingMaintenancePersonnel').value = record.responsible_personnel || '';
+      document.getElementById('buildingMaintenanceStatus').value = record.status || '';
+      document.getElementById('buildingMaintenanceEvaluationRate').value = record.evaluation_rate || '';
+      document.getElementById('buildingMaintenanceRemarks').value = record.remarks || '';
+      openModal('modalEditBuildingMaintenance');
+    }
 
-      const actualDate = prompt('Actual date (YYYY-MM-DD):', record.actual_date || '');
-      if (actualDate === null) return;
-
-      const remarks = prompt('Remarks:', record.remarks || '');
-      if (remarks === null) return;
-
-      if (actualDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(actualDate.trim())) {
-        showToast('Actual date must use YYYY-MM-DD format.', 'danger');
+    function saveBuildingMaintenanceRow(event) {
+      event.preventDefault();
+      const recordId = document.getElementById('buildingMaintenanceEditId').value;
+      const record = buildingMaintenance.find(item => item.id === recordId);
+      if (!record) {
+        showToast('Maintenance activity could not be found.', 'danger');
+        closeModal('modalEditBuildingMaintenance');
         return;
       }
 
-      record.status = status.trim();
-      record.actual_date = actualDate.trim() || null;
-      record.remarks = remarks.trim();
+      record.department = document.getElementById('buildingMaintenanceDepartment').value.trim();
+      record.maintenance_item = document.getElementById('buildingMaintenanceItem').value.trim();
+      record.frequency = document.getElementById('buildingMaintenanceFrequency').value.trim();
+      record.activity = document.getElementById('buildingMaintenanceActivity').value.trim();
+      record.service_approach = document.getElementById('buildingMaintenanceServiceApproach').value.trim();
+      record.planned_date = document.getElementById('buildingMaintenancePlannedDate').value || null;
+      record.actual_date = document.getElementById('buildingMaintenanceActualDate').value || null;
+      record.responsible_personnel = document.getElementById('buildingMaintenancePersonnel').value.trim();
+      record.status = document.getElementById('buildingMaintenanceStatus').value.trim();
+      record.evaluation_rate = document.getElementById('buildingMaintenanceEvaluationRate').value.trim();
+      record.remarks = document.getElementById('buildingMaintenanceRemarks').value.trim();
       persistPmData(PM_BUILDING_MAINTENANCE_STORAGE_KEY, JSON.stringify(buildingMaintenance));
       renderBuildingMaintenanceTable();
+      closeModal('modalEditBuildingMaintenance');
       showToast(`Maintenance activity "${record.maintenance_item}" updated.`, 'success');
     }
 
@@ -3931,8 +4025,8 @@
           <td>${escapeHtml(record.evaluation_rate || '—')}</td>
           <td style="white-space:pre-line;">${escapeHtml(record.remarks || '—')}</td>
           <td style="text-align:center; white-space:nowrap;">
-            <button type="button" class="action-btn-sm" onclick="updateBuildingMaintenance(this.dataset.recordId)" data-record-id="${escapeHtml(record.id)}" title="Update maintenance status and remarks">
-              <i class="fa-solid fa-pen-to-square"></i> Update
+            <button type="button" class="action-btn-sm" onclick="updateBuildingMaintenance(this.dataset.recordId)" data-record-id="${escapeHtml(record.id)}" title="Edit entire maintenance record">
+              <i class="fa-solid fa-pen-to-square"></i> Edit
             </button>
           </td>
         </tr>
