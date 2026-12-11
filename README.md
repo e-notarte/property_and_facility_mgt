@@ -28,4 +28,6 @@ The dashboard imports this browser's saved business data only when the shared wo
 
 The Building Maintenance Schedule is a separate registry from Job Orders. Import a JSON payload containing a `building_maintenance` array from the schedule view; the imported records are saved with the shared workspace state, sync for authenticated Supabase users, and are included in registry backups. The schedule remains empty until an authorized user imports its data.
 
+The Job Order Monitoring workbook for January through September 2026 can be seeded through Data Registry -> Import Backup using `JO_Monitoring_Jan_to_Sep_2026_Import.json`. The import creates 121 registry records with source metadata; workbook rows that have no Job Order number receive sequential identifiers `JO-2026-001` through `JO-2026-121`.
+
 Deleted SOAs and their meter readings, meters, and tenants are kept in the Recycle Bin. Restores, permanent deletions, and the Recycle Bin contents sync as part of the shared `property_management_state` record.
