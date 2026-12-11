@@ -614,9 +614,17 @@
       flex: 0 0 180px;
     }
 
+    #jobOrderMonthFilter,
+    #jobOrderStatusFilter {
+      width: 180px;
+      flex: 0 0 180px;
+    }
+
     @media (max-width: 600px) {
       #buildingMaintenanceMonthFilter,
-      #buildingMaintenanceStatusFilter {
+      #buildingMaintenanceStatusFilter,
+      #jobOrderMonthFilter,
+      #jobOrderStatusFilter {
         width: 100%;
         flex: 1 1 100%;
       }
@@ -2389,14 +2397,45 @@
 
         <div class="data-card">
           <div class="data-card-body">
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Total Job Orders</div>
+                <div class="kpi-value" id="jobOrderTargetKpi">0</div>
+                <div class="kpi-sub" id="jobOrderTargetSub">All recorded Job Orders</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Actual Completion</div>
+                <div class="kpi-value" id="jobOrderActualKpi" style="color:var(--success);">0</div>
+                <div class="kpi-sub" id="jobOrderActualSub">Completed Job Orders</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Completion Rate</div>
+                <div class="kpi-value" id="jobOrderRateKpi" style="color:var(--warning);">0%</div>
+                <div class="kpi-sub" id="jobOrderRateSub">Completed vs active Job Orders</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Open / Remaining</div>
+                <div class="kpi-value" id="jobOrderRemainingKpi" style="color:var(--danger);">0</div>
+                <div class="kpi-sub" id="jobOrderRemainingSub">Not completed</div>
+              </div>
+            </div>
             <div class="toolbar-bar">
               <div class="search-input-wrap">
                 <i class="fa-solid fa-search"></i>
-                <input type="text" id="jobOrderSearchInput" placeholder="Search JO no., business unit, department..."
+                <input type="search" id="jobOrderSearchInput" placeholder="Search JO no., business unit, department..."
                   oninput="renderJobOrderTable()">
               </div>
+              <select id="jobOrderMonthFilter" class="form-control-neat"
+                aria-label="Filter Job Orders by month" onchange="renderJobOrderTable()">
+                <option value="ALL">All months</option>
+              </select>
+              <select id="jobOrderStatusFilter" class="form-control-neat"
+                aria-label="Filter Job Orders by status" onchange="renderJobOrderTable()">
+                <option value="ALL">All statuses</option>
+              </select>
               <span class="summary-pill" id="jobOrderSummary">0 Job Orders</span>
             </div>
+            <p id="jobOrderStatusSummary" style="color:var(--text-muted); margin:0 0 14px;"></p>
             <div tabindex="0" role="region" aria-labelledby="jobOrderTableCaption" class="table-wrapper">
               <table class="data-table">
                 <caption id="jobOrderTableCaption" class="visually-hidden">Job Order Registry</caption>
@@ -2409,7 +2448,7 @@
                     <th>Type of Work</th>
                     <th>Scope of Work</th>
                     <th>Requested By</th>
-                    <th>Approval</th>
+                    <th>Status / Approval</th>
                     <th style="text-align:center;">Actions</th>
                   </tr>
                 </thead>
@@ -4270,30 +4309,122 @@
       showToast(`Job Order ${jobOrder.job_order_no} moved to the Recycle Bin.`, 'warning');
     }
 
+    function getJobOrderStatus(record) {
+      const status = String(record.status || '').trim();
+      const normalizedStatus = status.toLowerCase();
+      if (/^(finished|complete|completed|done)$/.test(normalizedStatus)) {
+        return { key: 'COMPLETED', label: 'Completed', completed: true, cancelled: false };
+      }
+      if (/^cancelled?$/.test(normalizedStatus)) {
+        return { key: 'CANCELLED', label: 'Cancelled', completed: false, cancelled: true };
+      }
+      if (status) {
+        return { key: `STATUS:${normalizedStatus}`, label: status, completed: false, cancelled: false };
+      }
+      if (record.verified_approved_by) {
+        return { key: 'APPROVED', label: 'Approved', completed: false, cancelled: false };
+      }
+      if (record.checked_assessed_by) {
+        return { key: 'AWAITING_APPROVAL', label: 'Awaiting approval', completed: false, cancelled: false };
+      }
+      return { key: 'PENDING_ASSESSMENT', label: 'Pending assessment', completed: false, cancelled: false };
+    }
+
     function renderJobOrderTable() {
       const tbody = document.getElementById('jobOrderTableBody');
       if (!tbody) return;
+
       const query = String(document.getElementById('jobOrderSearchInput')?.value || '').trim().toLowerCase();
+      const monthSelect = document.getElementById('jobOrderMonthFilter');
+      const statusSelect = document.getElementById('jobOrderStatusFilter');
+
+      if (monthSelect) {
+        const selectedMonth = monthSelect.value;
+        const months = new Map();
+        jobOrders.forEach(record => {
+          const iso = tryToIsoDate(record.date || '');
+          if (!iso) return;
+          const month = iso.slice(0, 7);
+          if (!months.has(month)) {
+            const [year, monthNumber] = month.split('-').map(Number);
+            months.set(month, `${DATE_MONTH_ABBR[monthNumber - 1]} ${year}`);
+          }
+        });
+        monthSelect.innerHTML = '<option value="ALL">All months</option>' + Array.from(months.entries())
+          .sort(([monthA], [monthB]) => monthB.localeCompare(monthA))
+          .map(([month, label]) => `<option value="${month}">${escapeHtml(label)}</option>`)
+          .join('');
+        monthSelect.value = selectedMonth === 'ALL' || months.has(selectedMonth) ? selectedMonth : 'ALL';
+      }
+
+      if (statusSelect) {
+        const selectedStatus = statusSelect.value;
+        const statuses = new Map();
+        jobOrders.forEach(record => {
+          const status = getJobOrderStatus(record);
+          statuses.set(status.key, status.label);
+        });
+        statusSelect.innerHTML = '<option value="ALL">All statuses</option>' + Array.from(statuses.entries())
+          .sort(([, labelA], [, labelB]) => labelA.localeCompare(labelB))
+          .map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`)
+          .join('');
+        statusSelect.value = statuses.has(selectedStatus) ? selectedStatus : 'ALL';
+      }
+
+      const activeMonthFilter = monthSelect?.value || 'ALL';
+      const activeStatusFilter = statusSelect?.value || 'ALL';
+      const monthlyRecords = jobOrders.filter(record => {
+        if (activeMonthFilter === 'ALL') return true;
+        return (tryToIsoDate(record.date || '') || '').slice(0, 7) === activeMonthFilter;
+      });
+      const completedCount = monthlyRecords.filter(record => getJobOrderStatus(record).completed).length;
+      const cancelledCount = monthlyRecords.filter(record => getJobOrderStatus(record).cancelled).length;
+      const activeCount = Math.max(monthlyRecords.length - cancelledCount, 0);
+      const remainingCount = Math.max(activeCount - completedCount, 0);
+      const completionRate = activeCount > 0 ? Math.round((completedCount / activeCount) * 100) : 0;
+      const periodLabel = activeMonthFilter === 'ALL'
+        ? 'All recorded Job Orders'
+        : `Job Orders for ${monthSelect?.selectedOptions[0]?.textContent || activeMonthFilter}`;
+
+      document.getElementById('jobOrderTargetKpi').textContent = monthlyRecords.length.toLocaleString();
+      document.getElementById('jobOrderActualKpi').textContent = completedCount.toLocaleString();
+      document.getElementById('jobOrderRateKpi').textContent = `${completionRate}%`;
+      document.getElementById('jobOrderRemainingKpi').textContent = remainingCount.toLocaleString();
+      document.getElementById('jobOrderTargetSub').textContent = periodLabel;
+      document.getElementById('jobOrderActualSub').textContent = `${completedCount} completed`;
+      document.getElementById('jobOrderRateSub').textContent =
+        `${completedCount} completed of ${activeCount} active Job Orders`;
+      document.getElementById('jobOrderRemainingSub').textContent =
+        `${remainingCount} open · ${cancelledCount} cancelled`;
+      document.getElementById('jobOrderStatusSummary').textContent =
+        `${completedCount} completed · ${remainingCount} open · ${cancelledCount} cancelled`;
+
       const filtered = jobOrders.filter(record => {
+        const status = getJobOrderStatus(record);
         const searchable = [
           record.job_order_no, record.date, record.department, record.business_units,
           record.request_type, record.work_type, record.scope, record.requested_by,
-          record.checked_assessed_by, record.verified_approved_by,
+          record.checked_assessed_by, record.verified_approved_by, status.label,
           ...(Array.isArray(record.materials) ? record.materials.map(material => material?.particulars || '') : [])
         ].join(' ').toLowerCase();
-        return searchable.includes(query);
+        const recordMonth = (tryToIsoDate(record.date || '') || '').slice(0, 7);
+        return searchable.includes(query)
+          && (activeMonthFilter === 'ALL' || recordMonth === activeMonthFilter)
+          && (activeStatusFilter === 'ALL' || status.key === activeStatusFilter);
       });
+
       const summary = document.getElementById('jobOrderSummary');
-      if (summary) summary.textContent = `${jobOrders.length} Job Order${jobOrders.length === 1 ? '' : 's'}`;
+      if (summary) {
+        summary.textContent = `${filtered.length} of ${jobOrders.length} Job Order${jobOrders.length === 1 ? '' : 's'}`;
+      }
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">${query ? 'No Job Orders match your search.' : 'No Job Orders have been added yet.'}</td></tr>`;
+        const hasFilters = query || activeMonthFilter !== 'ALL' || activeStatusFilter !== 'ALL';
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">${hasFilters ? 'No Job Orders match the selected filters.' : 'No Job Orders have been added yet.'}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map(record => {
-        const approvalStatus = record.verified_approved_by
-          ? 'Approved'
-          : record.checked_assessed_by ? 'Awaiting approval' : 'Pending assessment';
+        const status = getJobOrderStatus(record);
         return `
           <tr>
             <td><strong>${escapeHtml(record.job_order_no || '—')}</strong></td>
@@ -4303,7 +4434,7 @@
             <td>${escapeHtml(record.work_type || '—')}</td>
             <td class="job-order-scope-cell" title="${escapeHtml(record.scope || '')}">${escapeHtml(record.scope || '—')}</td>
             <td>${escapeHtml(record.requested_by || '—')}</td>
-            <td>${escapeHtml(approvalStatus)}</td>
+            <td>${escapeHtml(status.label)}</td>
             <td style="text-align:center; white-space:nowrap;">
               <button type="button" class="action-btn-sm" onclick="editJobOrder(this.dataset.jobId)" data-job-id="${escapeHtml(record.id)}" title="Edit Job Order">
                 <i class="fa-solid fa-pen-to-square"></i> Edit
