@@ -2147,6 +2147,7 @@
                     <th>Status</th>
                     <th>Evaluation Rate</th>
                     <th>Remarks</th>
+                    <th style="text-align:center;">Action</th>
                   </tr>
                 </thead>
                 <tbody id="buildingMaintenanceTableBody"></tbody>
@@ -3855,6 +3856,35 @@
       }).join('');
     }
 
+    function updateBuildingMaintenance(recordId) {
+      const record = buildingMaintenance.find(item => item.id === recordId);
+      if (!record) {
+        showToast('Maintenance activity could not be found.', 'danger');
+        return;
+      }
+
+      const status = prompt('Maintenance status:', record.status || '');
+      if (status === null) return;
+
+      const actualDate = prompt('Actual date (YYYY-MM-DD):', record.actual_date || '');
+      if (actualDate === null) return;
+
+      const remarks = prompt('Remarks:', record.remarks || '');
+      if (remarks === null) return;
+
+      if (actualDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(actualDate.trim())) {
+        showToast('Actual date must use YYYY-MM-DD format.', 'danger');
+        return;
+      }
+
+      record.status = status.trim();
+      record.actual_date = actualDate.trim() || null;
+      record.remarks = remarks.trim();
+      persistPmData(PM_BUILDING_MAINTENANCE_STORAGE_KEY, JSON.stringify(buildingMaintenance));
+      renderBuildingMaintenanceTable();
+      showToast(`Maintenance activity "${record.maintenance_item}" updated.`, 'success');
+    }
+
     function renderBuildingMaintenanceTable() {
       const tbody = document.getElementById('buildingMaintenanceTableBody');
       if (!tbody) return;
@@ -3884,7 +3914,7 @@
       document.getElementById('buildingMaintenanceStatusSummary').textContent =
         `${completedCount} marked done · ${noStatusCount} with no status recorded`;
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">No maintenance activities match your search.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:var(--text-muted);">No maintenance activities match your search.</td></tr>';
         return;
       }
 
@@ -3900,6 +3930,11 @@
           <td>${escapeHtml(record.status || 'Not recorded')}</td>
           <td>${escapeHtml(record.evaluation_rate || '—')}</td>
           <td style="white-space:pre-line;">${escapeHtml(record.remarks || '—')}</td>
+          <td style="text-align:center; white-space:nowrap;">
+            <button type="button" class="action-btn-sm" onclick="updateBuildingMaintenance(this.dataset.recordId)" data-record-id="${escapeHtml(record.id)}" title="Update maintenance status and remarks">
+              <i class="fa-solid fa-pen-to-square"></i> Update
+            </button>
+          </td>
         </tr>
       `).join('');
     }
