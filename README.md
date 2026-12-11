@@ -30,6 +30,6 @@ The Building Maintenance Schedule is a separate registry from Job Orders. Import
 
 The Job Order Monitoring workbook for January through September 2026 can be seeded through Data Registry -> Import Backup using `JO_Monitoring_Jan_to_Sep_2026_Import.json`. The import creates 121 registry records with source metadata; workbook rows that have no Job Order number receive sequential identifiers `JO-2026-001` through `JO-2026-121`.
 
-The Job Order Registry summarizes total, completed, open, and cancelled records with a completion rate. Its month filter updates the metrics and table; its status filter and search narrow the table.
+The Job Order Registry summarizes total, completed, open, and cancelled records with a completion rate. Its month filter updates the metrics and table; its status filter and search narrow the table. Use **Print KPI Report** to preview or print the current filtered Job Order report, including its KPI summary.
 
 Deleted SOAs and their meter readings, meters, and tenants are kept in the Recycle Bin. Restores, permanent deletions, and the Recycle Bin contents sync as part of the shared `property_management_state` record.
