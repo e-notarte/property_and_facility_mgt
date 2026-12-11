@@ -1604,24 +1604,13 @@
     }
 
     .bm-kpi-letterhead {
-      position: relative;
-      margin-bottom: 10px;
-      padding-top: 2px;
-    }
-
-    .bm-kpi-header-art {
-      display: block;
-      width: 100%;
-      height: auto;
-      max-height: 32px;
-      object-fit: cover;
+      margin-bottom: 8px;
     }
 
     .bm-kpi-logo {
       display: block;
       height: 44px;
       width: auto;
-      margin-top: 6px;
     }
 
     .bm-kpi-title-bar {
@@ -1791,35 +1780,6 @@
       font-weight: 600;
     }
 
-    .bm-kpi-signoffs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-      margin-top: 18px;
-      padding-top: 8px;
-      font-size: 0.7rem;
-      color: #1e293b;
-    }
-
-    .bm-kpi-signoff-box .bm-kpi-signoff-label {
-      color: #475569;
-      margin-bottom: 26px;
-    }
-
-    .bm-kpi-signoff-box .bm-kpi-signoff-line {
-      border-bottom: 1px solid #334155;
-      margin-bottom: 4px;
-    }
-
-    .bm-kpi-footer-art {
-      display: block;
-      width: 100%;
-      height: auto;
-      max-height: 22px;
-      object-fit: cover;
-      margin-top: 14px;
-    }
-
     @media print {
       @page {
         size: A4 portrait;
@@ -1901,8 +1861,7 @@
       }
 
       body.print-maintenance-kpi .bm-kpi-table tr,
-      body.print-maintenance-kpi .bm-kpi-cards,
-      body.print-maintenance-kpi .bm-kpi-signoffs {
+      body.print-maintenance-kpi .bm-kpi-cards {
         break-inside: avoid;
       }
 
@@ -4647,7 +4606,6 @@
       container.innerHTML = `
         <div class="bm-kpi-sheet">
           <div class="bm-kpi-letterhead">
-            <img class="bm-kpi-header-art" src="./header.png" alt="" onerror="this.style.display='none'">
             <img class="bm-kpi-logo" src="./RII_Logo.png" alt="R-II Builders" onerror="this.style.display='none'">
           </div>
 
@@ -4658,8 +4616,6 @@
             </div>
             <div class="bm-kpi-meta">
               <div><strong>Period:</strong> ${escapeHtml(periodLabel)}</div>
-              <div><strong>Status Filter:</strong> ${escapeHtml(statusLabel)}${rawQuery ? ` &bull; <strong>Search:</strong> &ldquo;${escapeHtml(rawQuery)}&rdquo;` : ''}</div>
-              <div><strong>Date Generated:</strong> ${escapeHtml(generatedDate)}</div>
             </div>
           </div>
 
@@ -4708,26 +4664,6 @@
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
-
-          <div class="bm-kpi-signoffs">
-            <div class="bm-kpi-signoff-box">
-              <div class="bm-kpi-signoff-label">Prepared by:</div>
-              <div class="bm-kpi-signoff-line"></div>
-              <strong>${escapeHtml(preparedBy)}</strong><br>Building Maintenance / Property Admin
-            </div>
-            <div class="bm-kpi-signoff-box">
-              <div class="bm-kpi-signoff-label">Reviewed by:</div>
-              <div class="bm-kpi-signoff-line"></div>
-              <strong>Clarisa P. Lasam</strong><br>Admin Supervisor
-            </div>
-            <div class="bm-kpi-signoff-box">
-              <div class="bm-kpi-signoff-label">Noted by:</div>
-              <div class="bm-kpi-signoff-line"></div>
-              <strong>Ruth Ginah A. Makawili</strong><br>HRAD Manager
-            </div>
-          </div>
-
-          <img class="bm-kpi-footer-art" src="./bottom.png" alt="" onerror="this.style.display='none'">
         </div>
       `;
 
