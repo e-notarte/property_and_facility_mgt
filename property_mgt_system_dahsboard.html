@@ -1589,7 +1589,7 @@
 
     /* BUILDING MAINTENANCE KPI PRINTABLE REPORT */
     #modalBuildingMaintenanceReport .modal-box {
-      max-width: 1120px;
+      max-width: 1320px;
       width: 96%;
       max-height: 94vh;
     }
@@ -1601,6 +1601,7 @@
       border-radius: 6px;
       padding: 20px 24px 18px;
       font: 11.5px/1.35 'Poppins', Arial, sans-serif;
+      overflow: hidden;
     }
 
     .bm-kpi-letterhead {
@@ -1727,9 +1728,10 @@
 
     .bm-kpi-table {
       width: 100%;
+      table-layout: fixed;
       border-collapse: collapse;
-      font-size: 0.69rem;
-      margin-bottom: 14px;
+      font-size: 0.68rem;
+      margin-bottom: 6px;
     }
 
     .bm-kpi-table th {
@@ -1737,17 +1739,34 @@
       color: #ffffff;
       font-weight: 600;
       text-align: left;
-      padding: 6px 7px;
+      padding: 7px 6px;
       border: 1px solid #1E355F;
       border-bottom: 2px solid #FCAE16;
-      white-space: nowrap;
+      white-space: normal;
+      line-height: 1.25;
+      vertical-align: middle;
     }
 
     .bm-kpi-table td {
-      padding: 6px 7px;
+      padding: 6px 6px;
       border: 1px solid #cbd5e1;
       vertical-align: top;
       color: #0f172a;
+      line-height: 1.35;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .bm-kpi-table td.bm-kpi-date-cell {
+      white-space: nowrap;
+      font-size: 0.66rem;
+    }
+
+    .bm-kpi-table td.bm-kpi-remarks-cell {
+      white-space: pre-line;
+      text-align: left;
+      line-height: 1.4;
+      color: #334155;
     }
 
     .bm-kpi-table tbody tr:nth-child(even) td {
@@ -1821,8 +1840,8 @@
       }
 
       body.print-maintenance-kpi #modalBuildingMaintenanceReport {
-        position: absolute !important;
-        inset: 0;
+        position: static !important;
+        inset: auto;
         display: block !important;
         width: 100%;
         background: #ffffff;
@@ -3741,11 +3760,27 @@
       }
     }
 
+    function setDynamicPrintOrientation(mode) {
+      let styleEl = document.getElementById('dynamicPrintPageStyle');
+      if (mode === 'landscape') {
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'dynamicPrintPageStyle';
+          document.head.appendChild(styleEl);
+        }
+        styleEl.textContent = '@media print { @page { size: A4 landscape !important; margin: 0.4in !important; } }';
+      } else if (styleEl) {
+        styleEl.remove();
+      }
+    }
+
     function openModal(id) {
       if (id === 'modalBuildingMaintenanceReport') {
         document.body.classList.add('print-maintenance-kpi');
+        setDynamicPrintOrientation('landscape');
       } else if (id === 'modalSoaSlip') {
         document.body.classList.remove('print-maintenance-kpi');
+        setDynamicPrintOrientation('portrait');
       }
       document.getElementById(id)?.classList.add('open');
     }
@@ -3753,6 +3788,7 @@
     function closeModal(id) {
       if (id === 'modalBuildingMaintenanceReport') {
         document.body.classList.remove('print-maintenance-kpi');
+        setDynamicPrintOrientation('portrait');
       }
       document.getElementById(id)?.classList.remove('open');
     }
@@ -4593,12 +4629,12 @@
                 <td>${escapeHtml(record.frequency || '—')}</td>
                 <td>${escapeHtml(record.activity || '—')}</td>
                 <td>${escapeHtml(record.service_approach || '—')}</td>
-                <td style="white-space:nowrap;">${escapeHtml(formatDisplayDate(record.planned_date))}</td>
-                <td style="white-space:nowrap;">${escapeHtml(formatDisplayDate(record.actual_date))}</td>
+                <td class="bm-kpi-date-cell">${escapeHtml(formatDisplayDate(record.planned_date))}</td>
+                <td class="bm-kpi-date-cell">${escapeHtml(formatDisplayDate(record.actual_date))}</td>
                 <td>${escapeHtml(record.responsible_personnel || '—')}</td>
-                <td style="white-space:nowrap;">${statusHtml}</td>
-                <td style="white-space:nowrap;"><span class="${timingClass}">${escapeHtml(schedulePerformance.label)}</span></td>
-                <td style="white-space:pre-line;">${escapeHtml(record.remarks || '—')}</td>
+                <td>${statusHtml}</td>
+                <td><span class="${timingClass}">${escapeHtml(schedulePerformance.label)}</span></td>
+                <td class="bm-kpi-remarks-cell">${escapeHtml((record.remarks || '').trim() || '—')}</td>
               </tr>
             `;
           }).join('');
@@ -4648,6 +4684,18 @@
           </div>
 
           <table class="bm-kpi-table">
+            <colgroup>
+              <col style="width:11%;">
+              <col style="width:7%;">
+              <col style="width:11.5%;">
+              <col style="width:7%;">
+              <col style="width:7.5%;">
+              <col style="width:7.5%;">
+              <col style="width:12.5%;">
+              <col style="width:7.5%;">
+              <col style="width:9.5%;">
+              <col style="width:19%;">
+            </colgroup>
             <thead>
               <tr>
                 <th>Maintenance Item</th>
@@ -4672,6 +4720,7 @@
 
     function printBuildingMaintenanceKpiReport() {
       document.body.classList.add('print-maintenance-kpi');
+      setDynamicPrintOrientation('landscape');
       window.print();
     }
 
