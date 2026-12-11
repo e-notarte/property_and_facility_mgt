@@ -32,4 +32,6 @@ The Job Order Monitoring workbook for January through September 2026 can be seed
 
 The Job Order Registry summarizes total, completed, open, and cancelled records with a completion rate. Its month filter updates the metrics and table; its status filter and search narrow the table. Use **Print KPI Report** to preview or print the current filtered Job Order report, including its KPI summary.
 
+The Meter Readings Ledger can be filtered by SOA month (falling back to the bill period when no SOA date is available). Its **Print KPI Report** includes the selected month, company, category, and search filters, with reading counts and Power, Water, and combined net amounts.
+
 Deleted SOAs and their meter readings, meters, and tenants are kept in the Recycle Bin. Restores, permanent deletions, and the Recycle Bin contents sync as part of the shared `property_management_state` record.
