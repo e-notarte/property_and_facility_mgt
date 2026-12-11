@@ -2126,12 +2126,38 @@
 
         <div class="data-card">
           <div class="data-card-body">
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-label">Monthly Target</div>
+                <div class="kpi-value" id="buildingMaintenanceTargetKpi">0</div>
+                <div class="kpi-sub" id="buildingMaintenanceTargetSub">Planned activities</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Actual Completion</div>
+                <div class="kpi-value" id="buildingMaintenanceActualKpi" style="color:var(--success);">0</div>
+                <div class="kpi-sub" id="buildingMaintenanceActualSub">Completed activities</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Completion Rate</div>
+                <div class="kpi-value" id="buildingMaintenanceRateKpi" style="color:var(--warning);">0%</div>
+                <div class="kpi-sub" id="buildingMaintenanceRateSub">Actual vs target</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Remaining / Overdue</div>
+                <div class="kpi-value" id="buildingMaintenanceRemainingKpi" style="color:var(--danger);">0</div>
+                <div class="kpi-sub" id="buildingMaintenanceRemainingSub">Not completed</div>
+              </div>
+            </div>
             <div class="toolbar-bar">
               <div class="search-input-wrap">
                 <i class="fa-solid fa-search"></i>
                 <input type="search" id="buildingMaintenanceSearch" placeholder="Search equipment, activity, contractor..."
                   oninput="renderBuildingMaintenanceTable()">
               </div>
+              <select id="buildingMaintenanceMonthFilter" class="form-control-neat"
+                aria-label="Filter by planned month" onchange="renderBuildingMaintenanceTable()">
+                <option value="ALL">All months</option>
+              </select>
               <select id="buildingMaintenanceStatusFilter" class="form-control-neat"
                 aria-label="Filter by maintenance status" onchange="renderBuildingMaintenanceTable()">
                 <option value="ALL">All statuses</option>
@@ -4000,6 +4026,65 @@
 
       const query = String(document.getElementById('buildingMaintenanceSearch')?.value || '').trim().toLowerCase();
       const statusFilter = document.getElementById('buildingMaintenanceStatusFilter')?.value || 'ALL';
+      const monthFilter = document.getElementById('buildingMaintenanceMonthFilter')?.value || 'ALL';
+      const monthSelect = document.getElementById('buildingMaintenanceMonthFilter');
+      if (monthSelect) {
+        const selectedMonth = monthSelect.value;
+        const months = new Map();
+        buildingMaintenance.forEach(record => {
+          [record.planned_date, record.actual_date].forEach(dateValue => {
+            const iso = tryToIsoDate(dateValue || '');
+            if (iso) {
+              const month = iso.slice(0, 7);
+              if (!months.has(month)) {
+                const [year, monthNumber] = month.split('-').map(Number);
+                months.set(month, `${DATE_MONTH_ABBR[monthNumber - 1]} ${year}`);
+              }
+            }
+          });
+        });
+        monthSelect.innerHTML = '<option value="ALL">All months</option>' + Array.from(months.entries())
+          .sort(([monthA], [monthB]) => monthB.localeCompare(monthA))
+          .map(([month, label]) => `<option value="${month}">${escapeHtml(label)}</option>`)
+          .join('');
+        if (selectedMonth && (selectedMonth === 'ALL' || months.has(selectedMonth))) {
+          monthSelect.value = selectedMonth;
+        }
+      }
+
+      const monthlyRecords = monthFilter === 'ALL'
+        ? buildingMaintenance
+        : buildingMaintenance.filter(record => {
+            const plannedMonth = (tryToIsoDate(record.planned_date || '') || '').slice(0, 7);
+            const actualMonth = (tryToIsoDate(record.actual_date || '') || '').slice(0, 7);
+            return plannedMonth === monthFilter || actualMonth === monthFilter;
+          });
+      const targetRecords = monthFilter === 'ALL'
+        ? buildingMaintenance
+        : buildingMaintenance.filter(record =>
+            (tryToIsoDate(record.planned_date || '') || '').slice(0, 7) === monthFilter
+          );
+      const actualRecords = (monthFilter === 'ALL' ? buildingMaintenance : targetRecords).filter(record =>
+        record.status.trim().toLowerCase() === 'done'
+      );
+
+      const targetCount = targetRecords.length;
+      const actualCount = actualRecords.length;
+      const completionRate = targetCount > 0 ? Math.round((actualCount / targetCount) * 100) : 0;
+      const remainingCount = Math.max(targetCount - actualCount, 0);
+      document.getElementById('buildingMaintenanceTargetKpi').textContent = targetCount.toLocaleString();
+      document.getElementById('buildingMaintenanceActualKpi').textContent = actualCount.toLocaleString();
+      document.getElementById('buildingMaintenanceRateKpi').textContent = `${completionRate}%`;
+      document.getElementById('buildingMaintenanceRemainingKpi').textContent = remainingCount.toLocaleString();
+      document.getElementById('buildingMaintenanceTargetSub').textContent =
+        monthFilter === 'ALL' ? 'Planned activities' : `Target for ${monthSelect?.selectedOptions[0]?.textContent || monthFilter}`;
+      document.getElementById('buildingMaintenanceActualSub').textContent =
+        `${actualCount} marked done`;
+      document.getElementById('buildingMaintenanceRateSub').textContent =
+        `${actualCount} completed of ${targetCount} target`;
+      document.getElementById('buildingMaintenanceRemainingSub').textContent =
+        `${remainingCount} remaining`;
+
       const completedCount = buildingMaintenance.filter(record => record.status.trim().toLowerCase() === 'done').length;
       const noStatusCount = buildingMaintenance.filter(record => !record.status.trim()).length;
       const filtered = buildingMaintenance.filter(record => {
@@ -4015,7 +4100,12 @@
         const matchesStatus = statusFilter === 'ALL'
           || (statusFilter === 'DONE' && record.status.trim().toLowerCase() === 'done')
           || (statusFilter === 'MISSING' && !record.status.trim());
-        return searchable.includes(query) && matchesStatus;
+        const plannedMonth = (tryToIsoDate(record.planned_date || '') || '').slice(0, 7);
+        const actualMonth = (tryToIsoDate(record.actual_date || '') || '').slice(0, 7);
+        const matchesMonth = monthFilter === 'ALL'
+          || plannedMonth === monthFilter
+          || actualMonth === monthFilter;
+        return searchable.includes(query) && matchesStatus && matchesMonth;
       }).sort((a, b) => {
         if (a.id === latestBuildingMaintenanceId) return -1;
         if (b.id === latestBuildingMaintenanceId) return 1;
