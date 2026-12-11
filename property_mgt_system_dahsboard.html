@@ -809,6 +809,23 @@
       border-color: #fde68a;
     }
 
+    .status-badge.maintenance-done {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #bbf7d0;
+      cursor: default;
+    }
+
+    .maintenance-timing.delayed {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .maintenance-timing.on-time {
+      color: var(--success);
+      font-weight: 600;
+    }
+
     .summary-pill {
       background: #e0f2fe;
       color: #0284c7;
@@ -2201,7 +2218,7 @@
                     <th>Actual Date</th>
                     <th>Responsible Personnel</th>
                     <th>Status</th>
-                    <th>Evaluation Rate</th>
+                    <th>Schedule Performance</th>
                     <th>Remarks</th>
                     <th style="text-align:center;">Action</th>
                   </tr>
@@ -3023,7 +3040,8 @@
             </div>
             <div class="form-group">
               <label for="buildingMaintenanceActualDate">Actual Date</label>
-              <input type="date" id="buildingMaintenanceActualDate" class="form-control-neat">
+              <input type="date" id="buildingMaintenanceActualDate" class="form-control-neat"
+                onchange="setBuildingMaintenanceDoneStatus()">
             </div>
           </div>
           <div class="form-grid-2">
@@ -3036,15 +3054,10 @@
               <input type="text" id="buildingMaintenanceStatus" class="form-control-neat">
             </div>
           </div>
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label for="buildingMaintenanceEvaluationRate">Evaluation Rate</label>
-              <input type="text" id="buildingMaintenanceEvaluationRate" class="form-control-neat">
-            </div>
-          </div>
           <div class="form-group">
-            <label for="buildingMaintenanceRemarks">Remarks</label>
-            <textarea id="buildingMaintenanceRemarks" class="form-control-neat" rows="3"></textarea>
+            <label for="buildingMaintenanceRemarks">Remarks / Reason for Delay</label>
+            <textarea id="buildingMaintenanceRemarks" class="form-control-neat" rows="3"
+              placeholder="Add remarks or explain the reason for any delay..."></textarea>
           </div>
         </div>
         <div class="modal-footer">
@@ -4000,13 +4013,48 @@
       document.getElementById('buildingMaintenanceFrequency').value = record.frequency || '';
       document.getElementById('buildingMaintenanceActivity').value = record.activity || '';
       document.getElementById('buildingMaintenanceServiceApproach').value = record.service_approach || '';
-      document.getElementById('buildingMaintenancePlannedDate').value = record.planned_date || '';
-      document.getElementById('buildingMaintenanceActualDate').value = record.actual_date || '';
+      document.getElementById('buildingMaintenancePlannedDate').value = tryToIsoDate(record.planned_date || '');
+      document.getElementById('buildingMaintenanceActualDate').value = tryToIsoDate(record.actual_date || '');
       document.getElementById('buildingMaintenancePersonnel').value = record.responsible_personnel || '';
-      document.getElementById('buildingMaintenanceStatus').value = record.status || '';
-      document.getElementById('buildingMaintenanceEvaluationRate').value = record.evaluation_rate || '';
+      document.getElementById('buildingMaintenanceStatus').value = record.actual_date ? 'Done' : (record.status || '');
+      setBuildingMaintenanceDoneStatus();
       document.getElementById('buildingMaintenanceRemarks').value = record.remarks || '';
       openModal('modalEditBuildingMaintenance');
+    }
+
+    function setBuildingMaintenanceDoneStatus() {
+      const actualDate = document.getElementById('buildingMaintenanceActualDate')?.value;
+      const status = document.getElementById('buildingMaintenanceStatus');
+      if (actualDate && status) status.value = 'Done';
+    }
+
+    function getBuildingMaintenanceSchedulePerformance(record) {
+      const plannedIso = tryToIsoDate(record.planned_date || '');
+      const actualIso = tryToIsoDate(record.actual_date || '');
+      if (!actualIso) return { label: plannedIso ? 'Pending' : 'No target date', delayed: false };
+      if (!plannedIso) return { label: 'Target date missing', delayed: false };
+      if (actualIso <= plannedIso) return { label: 'On time', delayed: false };
+
+      const [plannedYear, plannedMonth, plannedDay] = plannedIso.split('-').map(Number);
+      const [actualYear, actualMonth, actualDay] = actualIso.split('-').map(Number);
+      const plannedTime = Date.UTC(plannedYear, plannedMonth - 1, plannedDay);
+      const actualTime = Date.UTC(actualYear, actualMonth - 1, actualDay);
+      const delayDays = Math.round((actualTime - plannedTime) / 86400000);
+      let delayMonths = (actualYear - plannedYear) * 12 + actualMonth - plannedMonth;
+
+      const getMonthOffsetDate = monthOffset => {
+        const monthStart = new Date(Date.UTC(plannedYear, plannedMonth - 1 + monthOffset, 1));
+        const lastDay = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0)).getUTCDate();
+        return Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth(), Math.min(plannedDay, lastDay));
+      };
+      if (getMonthOffsetDate(delayMonths) > actualTime) delayMonths -= 1;
+      const remainingDays = Math.round((actualTime - getMonthOffsetDate(delayMonths)) / 86400000);
+      const delayParts = [];
+      if (delayMonths > 0) delayParts.push(`${delayMonths} month${delayMonths === 1 ? '' : 's'}`);
+      if (remainingDays > 0 || delayParts.length === 0) {
+        delayParts.push(`${remainingDays} day${remainingDays === 1 ? '' : 's'}`);
+      }
+      return { label: `Delayed ${delayParts.join(', ')}`, delayed: true, delayDays };
     }
 
     function saveBuildingMaintenanceRow(event) {
@@ -4027,8 +4075,7 @@
       record.planned_date = document.getElementById('buildingMaintenancePlannedDate').value || null;
       record.actual_date = document.getElementById('buildingMaintenanceActualDate').value || null;
       record.responsible_personnel = document.getElementById('buildingMaintenancePersonnel').value.trim();
-      record.status = document.getElementById('buildingMaintenanceStatus').value.trim();
-      record.evaluation_rate = document.getElementById('buildingMaintenanceEvaluationRate').value.trim();
+      record.status = record.actual_date ? 'Done' : document.getElementById('buildingMaintenanceStatus').value.trim();
       record.remarks = document.getElementById('buildingMaintenanceRemarks').value.trim();
       buildingMaintenance = [
         record,
@@ -4086,7 +4133,8 @@
             (tryToIsoDate(record.planned_date || '') || '').slice(0, 7) === monthFilter
           );
       const actualRecords = (monthFilter === 'ALL' ? buildingMaintenance : targetRecords).filter(record =>
-        record.status.trim().toLowerCase() === 'done'
+        Boolean(tryToIsoDate(record.actual_date || ''))
+        || record.status.trim().toLowerCase() === 'done'
       );
 
       const targetCount = targetRecords.length;
@@ -4106,8 +4154,13 @@
       document.getElementById('buildingMaintenanceRemainingSub').textContent =
         `${remainingCount} remaining`;
 
-      const completedCount = buildingMaintenance.filter(record => record.status.trim().toLowerCase() === 'done').length;
-      const noStatusCount = buildingMaintenance.filter(record => !record.status.trim()).length;
+      const completedCount = buildingMaintenance.filter(record =>
+        Boolean(tryToIsoDate(record.actual_date || ''))
+        || record.status.trim().toLowerCase() === 'done'
+      ).length;
+      const noStatusCount = buildingMaintenance.filter(record =>
+        !tryToIsoDate(record.actual_date || '') && !record.status.trim()
+      ).length;
       const filtered = buildingMaintenance.filter(record => {
         const searchable = [
           record.maintenance_item,
@@ -4118,9 +4171,11 @@
           record.status,
           record.remarks
         ].join(' ').toLowerCase();
+        const isCompleted = Boolean(tryToIsoDate(record.actual_date || ''))
+          || record.status.trim().toLowerCase() === 'done';
         const matchesStatus = statusFilter === 'ALL'
-          || (statusFilter === 'DONE' && record.status.trim().toLowerCase() === 'done')
-          || (statusFilter === 'MISSING' && !record.status.trim());
+          || (statusFilter === 'DONE' && isCompleted)
+          || (statusFilter === 'MISSING' && !record.status.trim() && !record.actual_date);
         const plannedMonth = (tryToIsoDate(record.planned_date || '') || '').slice(0, 7);
         const actualMonth = (tryToIsoDate(record.actual_date || '') || '').slice(0, 7);
         const matchesMonth = monthFilter === 'ALL'
@@ -4142,25 +4197,33 @@
         return;
       }
 
-      tbody.innerHTML = filtered.map(record => `
-        <tr>
-          <td><strong>${escapeHtml(record.maintenance_item || '—')}</strong></td>
-          <td>${escapeHtml(record.frequency || '—')}</td>
-          <td>${escapeHtml(record.activity || '—')}</td>
-          <td>${escapeHtml(record.service_approach || '—')}</td>
-          <td>${escapeHtml(formatDisplayDate(record.planned_date))}</td>
-          <td>${escapeHtml(formatDisplayDate(record.actual_date))}</td>
-          <td>${escapeHtml(record.responsible_personnel || '—')}</td>
-          <td>${escapeHtml(record.status || 'Not recorded')}</td>
-          <td>${escapeHtml(record.evaluation_rate || '—')}</td>
-          <td style="white-space:pre-line;">${escapeHtml(record.remarks || '—')}</td>
-          <td style="text-align:center; white-space:nowrap;">
-            <button type="button" class="action-btn-sm" onclick="updateBuildingMaintenance(this.dataset.recordId)" data-record-id="${escapeHtml(record.id)}" title="Edit entire maintenance record">
-              <i class="fa-solid fa-pen-to-square"></i> Edit
-            </button>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = filtered.map(record => {
+        const schedulePerformance = getBuildingMaintenanceSchedulePerformance(record);
+        const timingClass = schedulePerformance.delayed
+          ? 'delayed'
+          : schedulePerformance.label === 'On time' ? 'on-time' : '';
+        return `
+          <tr>
+            <td><strong>${escapeHtml(record.maintenance_item || '—')}</strong></td>
+            <td>${escapeHtml(record.frequency || '—')}</td>
+            <td>${escapeHtml(record.activity || '—')}</td>
+            <td>${escapeHtml(record.service_approach || '—')}</td>
+            <td>${escapeHtml(formatDisplayDate(record.planned_date))}</td>
+            <td>${escapeHtml(formatDisplayDate(record.actual_date))}</td>
+            <td>${escapeHtml(record.responsible_personnel || '—')}</td>
+            <td>${record.actual_date
+              ? '<span class="status-badge maintenance-done">Done</span>'
+              : escapeHtml(record.status || 'Not recorded')}</td>
+            <td><span class="maintenance-timing ${timingClass}">${escapeHtml(schedulePerformance.label)}</span></td>
+            <td style="white-space:pre-line;">${escapeHtml(record.remarks || '—')}</td>
+            <td style="text-align:center; white-space:nowrap;">
+              <button type="button" class="action-btn-sm" onclick="updateBuildingMaintenance(this.dataset.recordId)" data-record-id="${escapeHtml(record.id)}" title="Edit entire maintenance record">
+                <i class="fa-solid fa-pen-to-square"></i> Edit
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function renderRecycleBin() {
