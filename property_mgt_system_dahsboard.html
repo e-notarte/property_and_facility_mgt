@@ -930,6 +930,15 @@
       gap: 8px;
     }
 
+    #modalEditBuildingMaintenance .modal-header {
+      min-height: var(--topbar-height);
+      background-color: var(--primary);
+      color: #ffffff;
+      border-bottom: 3px solid var(--accent);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+      padding: 14px 24px;
+    }
+
     .modal-close-btn {
       background: transparent;
       border: none;
@@ -3137,6 +3146,7 @@
     let recycleBin = [];
     let jobOrders = [];
     let buildingMaintenance = [];
+    let latestBuildingMaintenanceId = '';
     let fixedDues = [];
     let costAverages = [];
     let pendingSoaDelete = '';
@@ -3973,6 +3983,11 @@
       record.status = document.getElementById('buildingMaintenanceStatus').value.trim();
       record.evaluation_rate = document.getElementById('buildingMaintenanceEvaluationRate').value.trim();
       record.remarks = document.getElementById('buildingMaintenanceRemarks').value.trim();
+      buildingMaintenance = [
+        record,
+        ...buildingMaintenance.filter(item => item.id !== recordId)
+      ];
+      latestBuildingMaintenanceId = recordId;
       persistPmData(PM_BUILDING_MAINTENANCE_STORAGE_KEY, JSON.stringify(buildingMaintenance));
       renderBuildingMaintenanceTable();
       closeModal('modalEditBuildingMaintenance');
@@ -4001,6 +4016,10 @@
           || (statusFilter === 'DONE' && record.status.trim().toLowerCase() === 'done')
           || (statusFilter === 'MISSING' && !record.status.trim());
         return searchable.includes(query) && matchesStatus;
+      }).sort((a, b) => {
+        if (a.id === latestBuildingMaintenanceId) return -1;
+        if (b.id === latestBuildingMaintenanceId) return 1;
+        return (Number(b.source_row) || 0) - (Number(a.source_row) || 0);
       });
 
       document.getElementById('buildingMaintenanceSummary').textContent =
