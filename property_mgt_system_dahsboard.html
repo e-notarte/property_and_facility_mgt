@@ -1608,6 +1608,12 @@
       max-height: 94vh;
     }
 
+    #modalMeterReadingsReport .modal-box {
+      max-width: 1320px;
+      width: 96%;
+      max-height: 94vh;
+    }
+
     .bm-kpi-sheet {
       background: #ffffff;
       color: #0f172a;
@@ -1829,6 +1835,11 @@
         margin: 0.45in;
       }
 
+      @page meter-readings-kpi {
+        size: A4 landscape;
+        margin: 0.45in;
+      }
+
       html,
       body {
         height: auto !important;
@@ -1840,7 +1851,7 @@
         visibility: hidden;
       }
 
-      body:not(.print-maintenance-kpi):not(.print-job-order-kpi) > *:not(#modalSoaSlip) {
+      body:not(.print-maintenance-kpi):not(.print-job-order-kpi):not(.print-meter-readings-kpi) > *:not(#modalSoaSlip) {
         display: none !important;
       }
 
@@ -1852,8 +1863,12 @@
         display: none !important;
       }
 
-      body:not(.print-maintenance-kpi) #modalSoaSlip,
-      body:not(.print-maintenance-kpi) #modalSoaSlip * {
+      body.print-meter-readings-kpi > *:not(#modalMeterReadingsReport) {
+        display: none !important;
+      }
+
+      body:not(.print-maintenance-kpi):not(.print-job-order-kpi):not(.print-meter-readings-kpi) #modalSoaSlip,
+      body:not(.print-maintenance-kpi):not(.print-job-order-kpi):not(.print-meter-readings-kpi) #modalSoaSlip * {
         visibility: visible;
       }
 
@@ -1864,6 +1879,11 @@
 
       body.print-job-order-kpi #modalJobOrderReport,
       body.print-job-order-kpi #modalJobOrderReport * {
+        visibility: visible;
+      }
+
+      body.print-meter-readings-kpi #modalMeterReadingsReport,
+      body.print-meter-readings-kpi #modalMeterReadingsReport * {
         visibility: visible;
       }
 
@@ -1923,6 +1943,34 @@
         overflow: visible !important;
       }
 
+      body.print-meter-readings-kpi #modalMeterReadingsReport {
+        position: static !important;
+        inset: auto;
+        display: block !important;
+        width: 100%;
+        background: #ffffff;
+        padding: 0;
+        overflow: visible !important;
+      }
+
+      body.print-meter-readings-kpi #modalMeterReadingsReport .modal-box {
+        width: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        margin: 0;
+        overflow: visible !important;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        transform: none;
+      }
+
+      body.print-meter-readings-kpi #modalMeterReadingsReport .modal-body,
+      body.print-meter-readings-kpi #meterReadingsReportContainer {
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+
       body.print-maintenance-kpi .bm-kpi-sheet {
         page: maintenance-kpi;
         border: 0;
@@ -1954,6 +2002,23 @@
 
       body.print-job-order-kpi .job-order-kpi-table tr,
       body.print-job-order-kpi .bm-kpi-cards {
+        break-inside: avoid;
+      }
+
+      body.print-meter-readings-kpi .meter-readings-kpi-sheet {
+        page: meter-readings-kpi;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        width: 100%;
+      }
+
+      body.print-meter-readings-kpi .meter-readings-kpi-table thead {
+        display: table-header-group;
+      }
+
+      body.print-meter-readings-kpi .meter-readings-kpi-table tr,
+      body.print-meter-readings-kpi .bm-kpi-cards {
         break-inside: avoid;
       }
 
@@ -2295,6 +2360,9 @@
             <p>Detailed Power and Water sub-meter readings imported from Statement of Account.xlsx.</p>
           </div>
           <div class="view-action-group">
+            <button type="button" class="btn btn-primary" onclick="openMeterReadingsKpiReport()">
+              <i class="fa-solid fa-print"></i> Print KPI Report
+            </button>
             <button type="button" class="btn btn-accent" onclick="openAddReadingModal()">
               <i class="fa-solid fa-plus"></i> Add Meter Reading
             </button>
@@ -2325,6 +2393,10 @@
                 <option value="ALL">All Categories</option>
                 <option value="Power">Power</option>
                 <option value="Water">Water</option>
+              </select>
+              <select id="readMonthFilter" onchange="renderReadingsTable()" class="form-control-neat"
+                style="width:auto; height:38px; min-width:130px;" aria-label="Filter readings by SOA month">
+                <option value="ALL">All Months</option>
               </select>
               <span id="readSummaryPill" class="summary-pill">0 Readings • ₱ 0.00</span>
             </div>
@@ -3485,6 +3557,24 @@
     </div>
   </div>
 
+  <!-- MODAL: PRINTABLE METER READINGS KPI REPORT -->
+  <div class="modal-overlay" id="modalMeterReadingsReport">
+    <div class="modal-box">
+      <div class="modal-header no-print">
+        <h3><i class="fa-solid fa-file-contract" style="color:var(--accent);"></i> Meter Readings KPI Report</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modalMeterReadingsReport')"
+          aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="meterReadingsReportContainer"></div>
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-outline" onclick="closeModal('modalMeterReadingsReport')">Close</button>
+        <button type="button" class="btn btn-primary" onclick="printMeterReadingsKpiReport()">
+          <i class="fa-solid fa-print"></i> Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONFIRM FACTORY RESET -->
   <div class="modal-overlay" id="modalResetConfirm">
     <div class="modal-box" style="max-width:480px;">
@@ -3906,9 +3996,13 @@
       } else if (id === 'modalJobOrderReport') {
         document.body.classList.add('print-job-order-kpi');
         setDynamicPrintOrientation('landscape');
+      } else if (id === 'modalMeterReadingsReport') {
+        document.body.classList.add('print-meter-readings-kpi');
+        setDynamicPrintOrientation('landscape');
       } else if (id === 'modalSoaSlip') {
         document.body.classList.remove('print-maintenance-kpi');
         document.body.classList.remove('print-job-order-kpi');
+        document.body.classList.remove('print-meter-readings-kpi');
         setDynamicPrintOrientation('portrait');
       }
       document.getElementById(id)?.classList.add('open');
@@ -3920,6 +4014,9 @@
         setDynamicPrintOrientation('portrait');
       } else if (id === 'modalJobOrderReport') {
         document.body.classList.remove('print-job-order-kpi');
+        setDynamicPrintOrientation('portrait');
+      } else if (id === 'modalMeterReadingsReport') {
+        document.body.classList.remove('print-meter-readings-kpi');
         setDynamicPrintOrientation('portrait');
       }
       document.getElementById(id)?.classList.remove('open');
@@ -5223,16 +5320,44 @@
       renderSoaTable();
     }
 
+    function getReadingMonth(record) {
+      const isoDate = tryToIsoDate(record.soa_date || '');
+      if (isoDate) return isoDate.slice(0, 7);
+      const periodMatch = String(record.bill_period || '').trim().match(/^([A-Za-z]{3,4})\s+(\d{4})$/);
+      const monthNumber = periodMatch ? DATE_MONTH_LOOKUP[periodMatch[1].toLowerCase()] : 0;
+      return monthNumber
+        ? `${periodMatch[2]}-${String(monthNumber).padStart(2, '0')}`
+        : '';
+    }
+
     function renderReadingsTable() {
       const q = (document.getElementById('readSearchInput')?.value || '').toLowerCase().trim();
       const comp = document.getElementById('readCompanyFilter')?.value || 'ALL';
       const cat = document.getElementById('readCategoryFilter')?.value || 'ALL';
+      const monthSelect = document.getElementById('readMonthFilter');
+      if (monthSelect) {
+        const selectedMonth = monthSelect.value;
+        const months = new Map();
+        readings.forEach(record => {
+          const month = getReadingMonth(record);
+          if (!month || months.has(month)) return;
+          const [year, monthNumber] = month.split('-').map(Number);
+          months.set(month, `${DATE_MONTH_ABBR[monthNumber - 1]} ${year}`);
+        });
+        monthSelect.innerHTML = '<option value="ALL">All Months</option>' + Array.from(months.entries())
+          .sort(([monthA], [monthB]) => monthB.localeCompare(monthA))
+          .map(([month, label]) => `<option value="${month}">${escapeHtml(label)}</option>`)
+          .join('');
+        monthSelect.value = selectedMonth === 'ALL' || months.has(selectedMonth) ? selectedMonth : 'ALL';
+      }
 
+      const month = monthSelect?.value || 'ALL';
       const list = readings.filter(r => {
         if (comp !== 'ALL' && r.company !== comp) return false;
         if (cat !== 'ALL' && r.category !== cat) return false;
+        if (month !== 'ALL' && getReadingMonth(r) !== month) return false;
         if (q) {
-          const hay = `${r.soa_no} ${r.company} ${r.category} ${r.unit} ${r.period} ${r.bill_period}`.toLowerCase();
+          const hay = `${r.soa_no} ${r.company} ${r.category} ${r.unit} ${r.period} ${r.bill_period} ${r.soa_date}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -5270,6 +5395,158 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    function openMeterReadingsKpiReport() {
+      const container = document.getElementById('meterReadingsReportContainer');
+      if (!container) return;
+
+      const rawQuery = String(document.getElementById('readSearchInput')?.value || '').trim();
+      const query = rawQuery.toLowerCase();
+      const companyFilter = document.getElementById('readCompanyFilter')?.value || 'ALL';
+      const categoryFilter = document.getElementById('readCategoryFilter')?.value || 'ALL';
+      const monthSelect = document.getElementById('readMonthFilter');
+      const monthFilter = monthSelect?.value || 'ALL';
+      const periodLabel = monthFilter === 'ALL'
+        ? 'All Months'
+        : (monthSelect?.selectedOptions?.[0]?.textContent || monthFilter);
+      const companyLabel = document.getElementById('readCompanyFilter')?.selectedOptions?.[0]?.textContent
+        || 'All Companies';
+      const categoryLabel = document.getElementById('readCategoryFilter')?.selectedOptions?.[0]?.textContent
+        || 'All Categories';
+
+      const filtered = readings.filter(record => {
+        if (companyFilter !== 'ALL' && record.company !== companyFilter) return false;
+        if (categoryFilter !== 'ALL' && record.category !== categoryFilter) return false;
+        if (monthFilter !== 'ALL' && getReadingMonth(record) !== monthFilter) return false;
+        if (query) {
+          const searchable = [
+            record.soa_no, record.company, record.category, record.unit, record.period,
+            record.bill_period, record.soa_date
+          ].join(' ').toLowerCase();
+          if (!searchable.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const powerReadings = filtered.filter(record => record.category === 'Power');
+      const waterReadings = filtered.filter(record => record.category === 'Water');
+      const sumNetAmount = records => records.reduce(
+        (total, record) => total + (Number(record.net_amount) || 0),
+        0
+      );
+      const powerTotal = sumNetAmount(powerReadings);
+      const waterTotal = sumNetAmount(waterReadings);
+      const total = sumNetAmount(filtered);
+      const uniqueSoas = new Set(filtered.map(record => record.soa_no).filter(Boolean)).size;
+      const generatedDate = formatTodayDisplayDate();
+      const preparedBy = window.pmUserEmail
+        || sessionStorage.getItem('property-management-email')
+        || 'Property & Facility Admin';
+      const rowsHtml = filtered.length === 0
+        ? '<tr><td colspan="10" style="text-align:center; padding:18px; color:#64748b;">No meter readings match the selected filters.</td></tr>'
+        : filtered.map(record => `
+            <tr>
+              <td><strong>${escapeHtml(record.soa_no || '—')}</strong></td>
+              <td>${escapeHtml(record.company || '—')}</td>
+              <td>${escapeHtml(record.category || '—')}</td>
+              <td>${escapeHtml(record.unit || '—')}</td>
+              <td>${escapeHtml(record.period || '—')}</td>
+              <td>${escapeHtml(record.prev_reading || '—')} &rarr; ${escapeHtml(record.curr_reading || '—')}</td>
+              <td>${Number(record.consumption || 0).toLocaleString()}</td>
+              <td>${formatCurrency(record.rate)}</td>
+              <td>${formatCurrency(getReadingAmountDue(record))}</td>
+              <td><strong>${formatCurrency(record.net_amount)}</strong></td>
+            </tr>
+          `).join('');
+
+      container.innerHTML = `
+        <div class="bm-kpi-sheet meter-readings-kpi-sheet">
+          <div class="bm-kpi-letterhead">
+            <img class="bm-kpi-logo" src="./RII_Logo.png" alt="R-II Builders" onerror="this.style.display='none'">
+          </div>
+
+          <div class="bm-kpi-title-bar">
+            <div>
+              <h1>Meter Readings Ledger &mdash; KPI Report</h1>
+              <p>Property &amp; Facility Management &bull; Power and Water Sub-Meter Readings</p>
+            </div>
+            <div class="bm-kpi-meta">
+              <div><strong>Period:</strong> ${escapeHtml(periodLabel)}</div>
+              <div><strong>Company:</strong> ${escapeHtml(companyLabel)}</div>
+              <div><strong>Category:</strong> ${escapeHtml(categoryLabel)}</div>
+              <div><strong>Generated:</strong> ${escapeHtml(generatedDate)}</div>
+              <div><strong>Prepared by:</strong> ${escapeHtml(preparedBy)}</div>
+            </div>
+          </div>
+
+          <div class="bm-kpi-cards">
+            <div class="bm-kpi-card">
+              <div class="bm-kpi-card-label">Meter Readings</div>
+              <div class="bm-kpi-card-value">${filtered.length.toLocaleString()}</div>
+              <div class="bm-kpi-card-sub">${uniqueSoas.toLocaleString()} unique SOAs</div>
+            </div>
+            <div class="bm-kpi-card is-actual">
+              <div class="bm-kpi-card-label">Power Net Amount</div>
+              <div class="bm-kpi-card-value">${formatCurrency(powerTotal)}</div>
+              <div class="bm-kpi-card-sub">${powerReadings.length.toLocaleString()} power readings</div>
+            </div>
+            <div class="bm-kpi-card is-rate">
+              <div class="bm-kpi-card-label">Water Net Amount</div>
+              <div class="bm-kpi-card-value">${formatCurrency(waterTotal)}</div>
+              <div class="bm-kpi-card-sub">${waterReadings.length.toLocaleString()} water readings</div>
+            </div>
+            <div class="bm-kpi-card is-remaining">
+              <div class="bm-kpi-card-label">Combined Net Amount</div>
+              <div class="bm-kpi-card-value">${formatCurrency(total)}</div>
+              <div class="bm-kpi-card-sub">${filtered.length.toLocaleString()} readings in report</div>
+            </div>
+          </div>
+
+          <div class="bm-kpi-summary-line">
+            <span><strong>Showing:</strong> ${filtered.length.toLocaleString()} of ${readings.length.toLocaleString()} readings</span>
+            <span><strong>Filters:</strong> ${escapeHtml(companyLabel)} &middot; ${escapeHtml(categoryLabel)}${rawQuery ? ` &middot; Search: ${escapeHtml(rawQuery)}` : ''}</span>
+          </div>
+
+          <table class="bm-kpi-table meter-readings-kpi-table">
+            <colgroup>
+              <col style="width:10%;">
+              <col style="width:7%;">
+              <col style="width:6%;">
+              <col style="width:12%;">
+              <col style="width:13%;">
+              <col style="width:12%;">
+              <col style="width:8%;">
+              <col style="width:8%;">
+              <col style="width:11%;">
+              <col style="width:13%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>SOA No.</th>
+                <th>Company</th>
+                <th>Category</th>
+                <th>Meter Unit</th>
+                <th>Meter Period</th>
+                <th>Prev / Curr</th>
+                <th>Consumption</th>
+                <th>Rate</th>
+                <th>Meter Due</th>
+                <th>Net Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      openModal('modalMeterReadingsReport');
+    }
+
+    function printMeterReadingsKpiReport() {
+      document.body.classList.add('print-meter-readings-kpi');
+      setDynamicPrintOrientation('landscape');
+      window.print();
     }
 
     function renderSharedDuesTables() {
