@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - R-II Builders Admin Request Management</title>
+    <meta name="referrer" content="no-referrer">
+    <title>Login - Property &amp; Facility Management System</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -35,8 +36,10 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 24px 16px;
             color: var(--text-main);
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;
         }
 
         .bg-video {
@@ -203,8 +206,53 @@
             transform: translateY(-1px);
         }
 
+        .input-wrapper input.has-toggle {
+            padding-right: 44px;
+        }
+
+        .password-toggle-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+
+        .password-toggle-btn:hover {
+            color: var(--primary);
+        }
+
+        .password-toggle-btn i {
+            position: static;
+            transform: none;
+            font-size: 0.98rem;
+        }
+
         .login-btn:active {
             transform: translateY(1px);
+        }
+
+        .login-btn:disabled {
+            opacity: 0.72;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .login-btn.loading .btn-text {
+            display: none;
+        }
+
+        .login-btn.loading .spinner {
+            display: block;
         }
 
         .error-message {
@@ -724,28 +772,20 @@
             <img src="RII_Logo.png"
                 alt="R-II Builders Logo">
             <h1>Welcome Back</h1>
-            <p>Admin Management System</p>
+            <p>Property &amp; Facility Management System</p>
         </div>
 
-        <div class="error-message" id="errorMsg">
+        <div class="error-message" id="errorMsg" role="alert" aria-live="polite">
             <i class="fa-solid fa-circle-exclamation"></i>
             <span>Invalid email or password.</span>
         </div>
 
-        <form id="loginForm">
-
-            <div class="form-group hidden-field" id="nameGroup">
-                <label for="fullName">Full Name</label>
-                <div class="input-wrapper">
-                    <input type="text" id="fullName" placeholder="Enter your full name" autocomplete="name">
-                    <i class="fa-regular fa-user"></i>
-                </div>
-            </div>
+        <form id="loginForm" novalidate>
 
             <div class="form-group">
                 <label for="email">Email Address</label>
                 <div class="input-wrapper">
-                    <input type="email" id="email" placeholder="Enter your email" required autocomplete="email">
+                    <input type="email" id="email" placeholder="name@riibuilders.com.ph" required autocomplete="username">
                     <i class="fa-regular fa-envelope"></i>
                 </div>
             </div>
@@ -753,9 +793,13 @@
             <div class="form-group">
                 <label for="password">Password</label>
                 <div class="input-wrapper">
-                    <input type="password" id="password" placeholder="Enter your password" required
+                    <input type="password" id="password" class="has-toggle" placeholder="Enter your password" required
                         autocomplete="current-password">
                     <i class="fa-solid fa-lock"></i>
+                    <button type="button" class="password-toggle-btn" id="togglePasswordBtn"
+                        aria-label="Show password" title="Show password">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
                 </div>
             </div>
 
@@ -773,7 +817,7 @@
             </button>
 
             <div class="signup-prompt" id="signupPrompt">
-                Don't have an account? <a href="#" id="toggleSignup">Sign Up</a>
+                Need access? Contact your system administrator.
             </div>
 
         </form>
@@ -814,27 +858,36 @@
     </div>
 
     <script>
-        const authKey = 'property-management-authenticated';
-        const authModeKey = 'property-management-auth-mode';
         const emailKey = 'property-management-email';
         const rememberedKey = 'property-management-email-remembers';
         const cookieConsentKey = 'property-management-cookie-consent';
-        const DEFAULT_ADMIN_EMAIL = 'admin@riibuilders.com.ph';
-        const DEFAULT_ADMIN_PASSWORD = 'admin1234';
         const loginForm = document.getElementById('loginForm');
         const emailInput = document.getElementById('email');
         const passwordInput = document.getElementById('password');
+        const togglePasswordBtn = document.getElementById('togglePasswordBtn');
         const rememberMeInput = document.getElementById('rememberMe');
         const errorMsg = document.getElementById('errorMsg');
-        const nameGroup = document.getElementById('nameGroup');
-        const fullNameInput = document.getElementById('fullName');
-        const toggleSignup = document.getElementById('toggleSignup');
         const cookieBanner = document.getElementById('cookieBanner');
         const cookieDialog = document.getElementById('cookieDialogBackdrop');
-        let signupMode = false;
+        const optionalCookiesCheckbox = document.getElementById('optionalCookies');
 
-        if (sessionStorage.getItem(authKey) === 'true' && sessionStorage.getItem(authModeKey) === 'local') {
-            window.location.replace('./property_mgt_system_dahsboard.html');
+        // Remove any legacy insecure local-only auth flags from previous builds
+        sessionStorage.removeItem('property-management-authenticated');
+        sessionStorage.removeItem('property-management-auth-mode');
+
+        const ALLOWED_DOMAINS = ['@riibuilders.com', '@riibuilders.com.ph', '@rmrriibuilders.com', '@rmrriibuilders.com.ph'];
+        const MAX_FAILED_ATTEMPTS = 5;
+        const LOCKOUT_MS = 30000;
+        let failedAttempts = 0;
+        let lockoutUntil = 0;
+
+        function showError(message) {
+            errorMsg.style.display = 'flex';
+            errorMsg.querySelector('span').textContent = message;
+        }
+
+        function hideError() {
+            errorMsg.style.display = 'none';
         }
 
         const cookieConsent = localStorage.getItem(cookieConsentKey);
@@ -851,105 +904,131 @@
 
         function setCookieConsent(value) {
             localStorage.setItem(cookieConsentKey, value);
+            if (value !== 'accepted') {
+                localStorage.removeItem(rememberedKey);
+            }
             cookieBanner.style.display = 'none';
             cookieDialog.classList.remove('open');
         }
 
         document.getElementById('acceptOptionalCookies').addEventListener('click', () => setCookieConsent('accepted'));
         document.getElementById('rejectOptionalCookies').addEventListener('click', () => setCookieConsent('rejected'));
-        document.getElementById('openCookieSettings').addEventListener('click', () => cookieDialog.classList.add('open'));
+        document.getElementById('openCookieSettings').addEventListener('click', () => {
+            if (optionalCookiesCheckbox) {
+                optionalCookiesCheckbox.checked = window.hasOptionalCookieConsent();
+            }
+            cookieDialog.classList.add('open');
+        });
         document.getElementById('closeCookieSettings').addEventListener('click', () => cookieDialog.classList.remove('open'));
         document.getElementById('saveCookieSettings').addEventListener('click', () => {
-            setCookieConsent(document.getElementById('optionalCookies').checked ? 'accepted' : 'rejected');
+            setCookieConsent(optionalCookiesCheckbox?.checked ? 'accepted' : 'rejected');
         });
+
+        if (togglePasswordBtn) {
+            togglePasswordBtn.addEventListener('click', () => {
+                const isHidden = passwordInput.type === 'password';
+                passwordInput.type = isHidden ? 'text' : 'password';
+                togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+                togglePasswordBtn.title = isHidden ? 'Hide password' : 'Show password';
+                const icon = togglePasswordBtn.querySelector('i');
+                if (icon) {
+                    icon.classList.toggle('fa-eye', !isHidden);
+                    icon.classList.toggle('fa-eye-slash', isHidden);
+                }
+            });
+        }
 
         document.querySelector('.forgot-link').addEventListener('click', (event) => {
             event.preventDefault();
-            errorMsg.style.display = 'flex';
-            errorMsg.querySelector('span').textContent = 'Please contact an administrator to reset your password.';
+            showError('Please contact an administrator to reset your password.');
         });
 
-        toggleSignup.addEventListener('click', (event) => {
-            event.preventDefault();
-            signupMode = !signupMode;
-            nameGroup.classList.toggle('hidden-field', !signupMode);
-            nameGroup.style.display = signupMode ? 'block' : 'none';
-            fullNameInput.required = signupMode;
-            document.querySelector('.brand-header h1').textContent = signupMode ? 'Create Account' : 'Welcome Back';
-            document.querySelector('.brand-header p').textContent = signupMode
-                ? 'Request access to R-II Builders Management System'
-                : 'Admin Request Management System';
-            document.querySelector('.btn-text').textContent = signupMode ? 'Sign Up' : 'Sign In';
-        });
+        async function getReadySupabaseClient() {
+            if (window.pmAuthReady) {
+                await window.pmAuthReady;
+            }
+            return window.pmSupabaseClient || null;
+        }
 
         loginForm.addEventListener('submit', async (event) => {
             event.preventDefault();
-            const normalizedEmail = emailInput.value.trim().toLowerCase();
-            const password = passwordInput.value;
-            const allowedDomains = ['@riibuilders.com', '@riibuilders.com.ph', '@rmrriibuilders.com', '@rmrriibuilders.com.ph'];
-            errorMsg.style.display = 'none';
+            hideError();
 
-            if (signupMode) {
-                errorMsg.style.display = 'flex';
-                errorMsg.querySelector('span').textContent = 'Please contact an administrator to create your account.';
+            const now = Date.now();
+            if (lockoutUntil > now) {
+                const secondsLeft = Math.ceil((lockoutUntil - now) / 1000);
+                showError(`Too many failed attempts. Please wait ${secondsLeft}s before trying again.`);
                 return;
             }
 
-            if (!allowedDomains.some((domain) => normalizedEmail.endsWith(domain))) {
-                errorMsg.style.display = 'flex';
-                errorMsg.querySelector('span').textContent = 'Use an authorized R-II Builders email address.';
+            const normalizedEmail = emailInput.value.trim().toLowerCase();
+            const password = passwordInput.value;
+
+            if (!normalizedEmail || !password) {
+                showError('Please enter your email address and password.');
+                return;
+            }
+
+            if (!ALLOWED_DOMAINS.some((domain) => normalizedEmail.endsWith(domain))) {
+                showError('Use an authorized R-II Builders email address.');
                 return;
             }
 
             if (password.length < 6) {
-                errorMsg.style.display = 'flex';
-                errorMsg.querySelector('span').textContent = 'Password must be at least 6 characters.';
-                return;
-            }
-
-            const isDefaultAdmin = normalizedEmail === DEFAULT_ADMIN_EMAIL && password === DEFAULT_ADMIN_PASSWORD;
-            const completeLogin = (mode) => {
-                if (rememberMeInput.checked && localStorage.getItem(cookieConsentKey) !== 'rejected') {
-                    localStorage.setItem(rememberedKey, normalizedEmail);
-                } else {
-                    localStorage.removeItem(rememberedKey);
-                }
-
-                sessionStorage.setItem(authKey, 'true');
-                sessionStorage.setItem(authModeKey, mode);
-                sessionStorage.setItem(emailKey, normalizedEmail);
-                window.location.replace('./property_mgt_system_dahsboard.html');
-            };
-
-            const supabaseClient = window.pmSupabaseClient;
-            if (!supabaseClient) {
-                if (isDefaultAdmin) {
-                    completeLogin('local');
-                    return;
-                }
-                errorMsg.style.display = 'flex';
-                errorMsg.querySelector('span').textContent = 'Invalid email or password.';
+                showError('Invalid email or password.');
                 return;
             }
 
             const loginButton = document.getElementById('loginBtn');
             loginButton.disabled = true;
             loginButton.classList.add('loading');
+
             try {
-                const { error } = await supabaseClient.auth.signInWithPassword({
-                    email: normalizedEmail,
-                    password
-                });
-                if (error) {
-                    errorMsg.style.display = 'flex';
-                    errorMsg.querySelector('span').textContent = error.message;
+                const supabaseClient = await getReadySupabaseClient();
+                if (!supabaseClient) {
+                    showError(window.pmSupabaseConfigurationError || 'Authentication service is unavailable. Please contact an administrator.');
                     return;
                 }
 
-                completeLogin('supabase');
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email: normalizedEmail,
+                    password
+                });
+
+                if (error || !data?.user) {
+                    failedAttempts += 1;
+                    passwordInput.value = '';
+                    if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+                        lockoutUntil = Date.now() + LOCKOUT_MS;
+                        failedAttempts = 0;
+                        showError('Too many failed sign-in attempts. Please wait 30 seconds and try again.');
+                    } else {
+                        showError('Invalid email or password.');
+                    }
+                    return;
+                }
+
+                const signedInEmail = String(data.user.email || '').trim().toLowerCase();
+                if (!ALLOWED_DOMAINS.some((domain) => signedInEmail.endsWith(domain))) {
+                    await supabaseClient.auth.signOut().catch(() => {});
+                    showError('Use an authorized R-II Builders email address.');
+                    return;
+                }
+
+                failedAttempts = 0;
+                lockoutUntil = 0;
+
+                if (rememberMeInput.checked && window.hasOptionalCookieConsent()) {
+                    localStorage.setItem(rememberedKey, signedInEmail);
+                } else {
+                    localStorage.removeItem(rememberedKey);
+                }
+
+                sessionStorage.setItem(emailKey, signedInEmail);
+                window.location.replace('./property_mgt_system_dahsboard.html');
             } catch (error) {
-                errorMsg.style.display = 'flex';
-                errorMsg.querySelector('span').textContent = `Unable to sign in: ${error.message || error}`;
+                console.error('Sign-in failed:', error);
+                showError('Unable to reach the authentication service. Please check your connection and try again.');
             } finally {
                 loginButton.disabled = false;
                 loginButton.classList.remove('loading');
