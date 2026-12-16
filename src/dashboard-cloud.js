@@ -534,16 +534,21 @@ async function handleOnline() {
   }
 }
 
-async function initializeCloudWorkspace() {
-  const isLocalSession = sessionStorage.getItem('property-management-authenticated') === 'true'
-    && sessionStorage.getItem('property-management-auth-mode') === 'local';
+function clearLocalSensitiveCache() {
+  Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+  localStorage.removeItem(PENDING_SYNC_KEY);
+  localStorage.removeItem(LAST_SYNCED_STATE_KEY);
+  sessionStorage.removeItem('property-management-authenticated');
+  sessionStorage.removeItem('property-management-auth-mode');
+  sessionStorage.removeItem('property-management-email');
+}
 
-  if (isLocalSession) {
-    window.pmUserEmail = sessionStorage.getItem('property-management-email') || 'admin@riibuilders.com.ph';
-    clearStartupOverlay();
-    notify('Local-only session: records stay on this browser and are not sent to Supabase. Sign out and sign in with your Supabase account to sync.', 'warning');
-    return;
-  }
+window.pmClearLocalSensitiveCache = clearLocalSensitiveCache;
+
+async function initializeCloudWorkspace() {
+  // Remove legacy insecure local-auth session flags; require a verified Supabase session
+  sessionStorage.removeItem('property-management-authenticated');
+  sessionStorage.removeItem('property-management-auth-mode');
 
   getStartupOverlay();
   if (!supabase) throw new Error(supabaseConfigurationError);
@@ -554,21 +559,46 @@ async function initializeCloudWorkspace() {
 
   const session = sessionData.session;
   if (!session) {
+    clearLocalSensitiveCache();
     clearStartupOverlay();
     window.location.replace('./index.html');
     return;
   }
 
-  if (!isApprovedEmail(session.user.email)) {
+  let verifiedUser = session.user;
+  if (navigator.onLine) {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData?.user) {
+      await supabase.auth.signOut().catch(() => {});
+      clearLocalSensitiveCache();
+      clearStartupOverlay();
+      window.location.replace('./index.html');
+      return;
+    }
+    verifiedUser = userData.user;
+  }
+
+  if (!isApprovedEmail(verifiedUser.email)) {
     const { error } = await supabase.auth.signOut();
+    clearLocalSensitiveCache();
     if (error) throw new Error(`Unable to sign out this unauthorized account: ${error.message}`);
     clearStartupOverlay();
     window.location.replace('./index.html');
     return;
   }
 
-  currentUser = session.user;
+  currentUser = verifiedUser;
   window.pmUserEmail = currentUser.email;
+  sessionStorage.setItem('property-management-email', currentUser.email);
+  document.documentElement.classList.add('pm-auth-verified');
+
+  supabase.auth.onAuthStateChange((event, nextSession) => {
+    if (event === 'SIGNED_OUT' || !nextSession) {
+      document.documentElement.classList.remove('pm-auth-verified');
+      clearLocalSensitiveCache();
+      window.location.replace('./index.html');
+    }
+  });
 
   await dashboardReady;
   const pendingLocalChanges = hasPendingLocalChanges();
