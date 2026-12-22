@@ -5330,13 +5330,15 @@
     }
 
     function getReadingMonth(record) {
+      const periodMatch = String(record.bill_period || '').trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
+      const monthName = periodMatch ? periodMatch[1].slice(0, 3).toLowerCase() : '';
+      const monthNumber = monthName ? DATE_MONTH_LOOKUP[monthName] : 0;
+      if (periodMatch && monthNumber) {
+        return `${periodMatch[2]}-${String(monthNumber).padStart(2, '0')}`;
+      }
+
       const isoDate = tryToIsoDate(record.soa_date || '');
-      if (isoDate) return isoDate.slice(0, 7);
-      const periodMatch = String(record.bill_period || '').trim().match(/^([A-Za-z]{3,4})\s+(\d{4})$/);
-      const monthNumber = periodMatch ? DATE_MONTH_LOOKUP[periodMatch[1].toLowerCase()] : 0;
-      return monthNumber
-        ? `${periodMatch[2]}-${String(monthNumber).padStart(2, '0')}`
-        : '';
+      return isoDate ? isoDate.slice(0, 7) : '';
     }
 
     function renderReadingsTable() {
